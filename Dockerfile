@@ -18,9 +18,6 @@ WORKDIR /app/apps/server
 RUN pnpm prisma generate
 RUN pnpm build
 
-# Copy email templates after build
-COPY apps/server/src/email-templates ./dist/email-templates
-
 # Build stage for web and sdk
 FROM node:22.21-alpine AS web-builder
 
