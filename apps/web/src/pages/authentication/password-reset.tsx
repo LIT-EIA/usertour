@@ -26,27 +26,34 @@ import {
 import { Input } from '@usertour-packages/input';
 import { getErrorMessage } from '@usertour/helpers';
 import { useToast } from '@usertour-packages/use-toast';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useResetUserPasswordByCodeMutation } from '@usertour-packages/shared-hooks';
 import { useTranslation } from 'react-i18next';
 
-const formSchema = z.object({
-  password: z
-    .string({
-      required_error: 'Please input your password.',
-    })
-    .max(20)
-    .min(8),
-  repassword: z
-    .string({
-      required_error: 'Please input your password again.',
-    })
-    .max(20)
-    .min(8),
-});
+import type { TFunction } from 'i18next';
 
-type FormValues = z.infer<typeof formSchema>;
+// Must match @MinLength on ResetPasswordByCodeInput.password in the server, or the server
+// rejects passwords this form accepts without saying why.
+const PASSWORD_MIN_LENGTH = 12;
+
+const createFormSchema = (t: TFunction) =>
+  z.object({
+    password: z
+      .string({
+        required_error: 'Please input your password.',
+      })
+      .max(20)
+      .min(PASSWORD_MIN_LENGTH, t('auth.errors.passwordTooShort')),
+    repassword: z
+      .string({
+        required_error: 'Please input your password again.',
+      })
+      .max(20)
+      .min(PASSWORD_MIN_LENGTH, t('auth.errors.passwordTooShort')),
+  });
+
+type FormValues = z.infer<ReturnType<typeof createFormSchema>>;
 
 const defaultValues: Partial<FormValues> = {
   password: '',
@@ -60,6 +67,7 @@ export const PasswordReset = () => {
   const navigate = useNavigate();
   const { code } = useParams();
   const { t } = useTranslation();
+  const formSchema = useMemo(() => createFormSchema(t), [t]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),

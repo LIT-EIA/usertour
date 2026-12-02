@@ -32,7 +32,9 @@ import {
   querySessionDetail,
   querySessionsByExternalId,
   removeTeamMember,
+  resendMfaCode,
   signUp,
+  verifyMfaCode,
   updateContent,
   updateContentVersion,
   updateSegment,
@@ -321,6 +323,34 @@ export const useLoginMutation = () => {
   const invoke = async (variables: LoginMutationVariables) => {
     const response = await mutation({ variables });
     return response.data?.login;
+  };
+  return { invoke, loading, error };
+};
+
+export type LoginResult = {
+  mfaRequired: boolean;
+  mfaToken?: string | null;
+  redirectUrl?: string | null;
+};
+
+export const useVerifyMfaCodeMutation = () => {
+  const [mutation, { loading, error }] = useMutation(verifyMfaCode);
+  const invoke = async (
+    mfaToken: string,
+    code: string,
+    rememberDevice = false,
+  ): Promise<LoginResult | undefined> => {
+    const response = await mutation({ variables: { mfaToken, code, rememberDevice } });
+    return response.data?.verifyMfaCode;
+  };
+  return { invoke, loading, error };
+};
+
+export const useResendMfaCodeMutation = () => {
+  const [mutation, { loading, error }] = useMutation(resendMfaCode);
+  const invoke = async (mfaToken: string): Promise<boolean> => {
+    const response = await mutation({ variables: { mfaToken } });
+    return !!response.data?.resendMfaCode?.success;
   };
   return { invoke, loading, error };
 };
