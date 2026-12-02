@@ -1,6 +1,6 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
-import { Job } from 'bullmq';
+import { Job, UnrecoverableError } from 'bullmq';
 import {
   InitializeProjectJobData,
   SendMagicLinkEmailJobData,
@@ -11,7 +11,31 @@ import {
   QUEUE_SEND_MAGIC_LINK_EMAIL,
   QUEUE_SEND_RESET_PASSWORD_EMAIL,
 } from '@/common/consts/queen';
+import {
+  AccountNotFoundError,
+  InvalidVerificationSession,
+  MailServiceConfigError,
+} from '@/common/errors';
 import { AuthService } from './auth.service';
+
+/** Errors a retry can't fix. */
+const NON_RETRYABLE_EMAIL_ERRORS = [
+  AccountNotFoundError,
+  InvalidVerificationSession,
+  MailServiceConfigError,
+];
+
+/** Log and rethrow; non-retryable errors fail the job without retries. */
+const rethrowEmailJobError = (logger: Logger, job: Job, error: unknown): never => {
+  const message = error instanceof Error ? error.toString() : String(error);
+  logger.error(
+    `Email job ${job.id} failed (attempt ${job.attemptsMade + 1}/${job.opts.attempts ?? 1}): ${message}`,
+  );
+  if (NON_RETRYABLE_EMAIL_ERRORS.some((errorType) => error instanceof errorType)) {
+    throw new UnrecoverableError(message);
+  }
+  throw error;
+};
 
 @Processor(QUEUE_SEND_MAGIC_LINK_EMAIL)
 export class SendMagicLinkEmailProcessor extends WorkerHost {
@@ -21,13 +45,13 @@ export class SendMagicLinkEmailProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<SendMagicLinkEmailJobData>) {
+  async process(job: Job<SendMagicLinkEmailJobData>): Promise<void> {
     const { sessionId } = job.data;
     try {
       this.logger.log(`Sending magic link email for sessionId ${sessionId}`);
       await this.authService.sendMagicLinkEmailBySessionId(sessionId);
     } catch (error) {
-      this.logger.error(error);
+      rethrowEmailJobError(this.logger, job, error);
     }
   }
 }
@@ -40,13 +64,13 @@ export class SendResetPasswordEmailProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<SendResetPasswordEmailJobData>) {
+  async process(job: Job<SendResetPasswordEmailJobData>): Promise<void> {
     const { sessionId } = job.data;
     try {
       this.logger.log(`Sending reset password email for sessionId ${sessionId}`);
       await this.authService.sendResetPasswordEmailBySessionId(sessionId);
     } catch (error) {
-      this.logger.error(error);
+      rethrowEmailJobError(this.logger, job, error);
     }
   }
 }

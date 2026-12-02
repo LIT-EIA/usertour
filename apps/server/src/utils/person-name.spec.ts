@@ -1,4 +1,4 @@
-import { formatFullName, normalizeNamePart } from './person-name';
+import { formatFullName, namePersonalisation, normalizeNamePart } from './person-name';
 
 describe('formatFullName', () => {
   it('joins the parts and skips empty ones', () => {
@@ -13,5 +13,14 @@ describe('normalizeNamePart', () => {
     expect(normalizeNamePart('  Ann ')).toBe('Ann');
     expect(normalizeNamePart('   ')).toBeNull();
     expect(normalizeNamePart(undefined)).toBeNull();
+  });
+});
+
+describe('namePersonalisation', () => {
+  it('returns only the first name (never the last name), never null', () => {
+    expect(namePersonalisation({ firstName: 'Ann', lastName: 'Lee' })).toEqual({
+      firstName: 'Ann',
+    });
+    expect(namePersonalisation({ firstName: null, lastName: 'Lee' })).toEqual({ firstName: '' });
   });
 });

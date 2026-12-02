@@ -1,5 +1,4 @@
 import { SegmentBizType, SegmentDataType } from '@/biz/models/segment.model';
-import compileEmailTemplate from '@/common/email/compile-email-template';
 import { initialization, initializationThemes } from '@/common/initialization/initialization';
 import { Injectable, Logger } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
@@ -13,10 +12,10 @@ import { Common } from './models/common.model';
 import { CookieOptions, Response } from 'express';
 import { TokenData } from './dto/auth.dto';
 import { PasswordService } from './password.service';
-import { createTransport } from 'nodemailer';
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, UID_COOKIE } from '@/utils/cookie';
 import { omit } from '@/utils/typesafe';
-import { formatFullName, normalizeNamePart } from '@/utils/person-name';
+import { namePersonalisation, normalizeNamePart } from '@/utils/person-name';
+import type { PersonName } from '@/utils/person-name';
 import ms from 'ms';
 import { AuthConfigItem } from './models/auth.model';
 import {
@@ -29,6 +28,7 @@ import {
   UnknownError,
 } from '@/common/errors';
 import { TeamService } from '@/team/team.service';
+import { MailService } from '@/common/mail/mail.service';
 import { RolesScopeEnum } from '@/common/decorators/roles.decorator';
 import {
   QUEUE_SEND_MAGIC_LINK_EMAIL,
@@ -48,6 +48,7 @@ export class AuthService {
     private readonly passwordService: PasswordService,
     private readonly configService: ConfigService,
     private readonly teamService: TeamService,
+    private readonly mailService: MailService,
     @InjectQueue(QUEUE_SEND_MAGIC_LINK_EMAIL) private emailQueue: Queue,
     @InjectQueue(QUEUE_SEND_RESET_PASSWORD_EMAIL) private resetPasswordQueue: Queue,
     @InjectQueue(QUEUE_INITIALIZE_PROJECT) private initializeProjectQueue: Queue,
@@ -250,7 +251,7 @@ export class AuthService {
     if (!user) {
       throw new AccountNotFoundError();
     }
-    await this.sendResetPasswordEmail(sessionId, user.email, formatFullName(user));
+    await this.sendResetPasswordEmail(sessionId, user.email, user);
   }
 
   async addSendResetPasswordEmailJob(sessionId: string) {
@@ -430,52 +431,21 @@ export class AuthService {
     return await this.prisma.user.findUnique({ where: { id: userId } });
   }
 
-  async sendEmail(data: unknown) {
-    const transporter = createTransport({
-      host: this.configService.get('email.host'),
-      port: this.configService.get('email.port'),
-      secure: true,
-      auth: {
-        user: this.configService.get('email.user'),
-        pass: this.configService.get('email.pass'),
-      },
-    });
-    return await transporter.sendMail(data);
-  }
-
-  async sendMagicLinkEmail(code: string, email: string) {
-    const link = `${this.configService.get('app.homepageUrl')}/auth/registration/${code}`;
-    // No email service yet: print the link so it can be picked up from the server console.
-    // Logged before sending so it still shows when the mail transport is not configured.
-    this.logger.log(`Magic link for ${email}: ${link}`);
-    const template = await compileEmailTemplate({
-      fileName: 'verifyEmail.mjml',
-      data: {
-        name: 'test',
-        url: link,
-      },
-    });
-    return await this.sendEmail({
-      from: this.configService.get('auth.email.sender'), // sender address
-      to: email, // list of receivers
-      subject: 'Welcome to Usertour, verify your email', // Subject line
-      html: template, // html body
+  async sendMagicLinkEmail(code: string, email: string): Promise<void> {
+    const url = `${this.configService.get('app.homepageUrl')}/auth/registration/${code}`;
+    await this.mailService.send({
+      to: email,
+      template: 'verifyEmail',
+      personalisation: { url },
     });
   }
 
-  async sendResetPasswordEmail(id: string, email: string, name: string) {
-    const link = `${this.configService.get('app.homepageUrl')}/auth/password-reset/${id}`;
-    const resetData = {
-      name,
-      url: link,
-    };
-
-    console.log('Password Reset:', resetData);
-    return await this.sendEmail({
-      from: this.configService.get('auth.email.sender'), // sender address
-      to: email, // list of receivers
-      subject: 'Set up a new password for Usertour', // Subject line
-      html: resetData, // html body
+  async sendResetPasswordEmail(id: string, email: string, user: PersonName): Promise<void> {
+    const url = `${this.configService.get('app.homepageUrl')}/auth/password-reset/${id}`;
+    await this.mailService.send({
+      to: email,
+      template: 'resetPassword',
+      personalisation: { ...namePersonalisation(user), url },
     });
   }
 
