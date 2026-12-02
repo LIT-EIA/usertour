@@ -69,6 +69,10 @@ export interface Config {
       expiresIn: string;
       refreshExpiresIn: string;
     };
+    mfa: {
+      enabled: boolean;
+      codeSecret: string;
+    };
     github: {
       enabled: boolean;
       clientId: string;

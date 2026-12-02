@@ -169,6 +169,36 @@ export class LicenseDecodeError extends BaseError {
   };
 }
 
+/**
+ * Generic login failure: unknown email, wrong password or locked account all look the same to
+ * an unauthenticated caller. The real reason is only in the server logs.
+ */
+export class InvalidCredentialsError extends BaseError {
+  code = 'E0020';
+  messageDict = {
+    en: 'Email or password is incorrect. If you keep having trouble, reset your password.',
+    fr: 'Courriel ou mot de passe incorrect. Si le problème persiste, réinitialisez votre mot de passe.',
+  };
+}
+
+/** Generic MFA code failure: wrong, expired, already used, or account locked. */
+export class InvalidMfaCodeError extends BaseError {
+  code = 'E0021';
+  messageDict = {
+    en: 'This code is invalid or has expired. Request a new code or log in again.',
+    fr: 'Ce code est invalide ou a expiré. Demandez un nouveau code ou connectez-vous de nouveau.',
+  };
+}
+
+/** A new MFA code can't be sent (send limit reached, account locked or expired challenge). */
+export class MfaCodeNotSentError extends BaseError {
+  code = 'E0022';
+  messageDict = {
+    en: "We couldn't send a new code. Log in again, or reset your password if the problem persists.",
+    fr: "Impossible d'envoyer un nouveau code. Connectez-vous de nouveau ou réinitialisez votre mot de passe si le problème persiste.",
+  };
+}
+
 export abstract class OpenAPIError extends BaseError {
   statusCode: HttpStatus;
 }
@@ -343,6 +373,9 @@ const errorMap = {
   E0017: LicenseExpiredError,
   E0018: LicenseProjectMismatchError,
   E0019: LicenseDecodeError,
+  E0020: InvalidCredentialsError,
+  E0021: InvalidMfaCodeError,
+  E0022: MfaCodeNotSentError,
   E1000: InvalidApiKeyError,
   E1001: UserNotFoundError,
   E1002: CompanyNotFoundError,

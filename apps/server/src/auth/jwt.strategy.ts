@@ -25,6 +25,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtDto): Promise<User | null> {
+    // Access tokens carry no tokenType. Refresh and MFA challenge tokens may be signed with the
+    // same secret and must never authenticate a request.
+    if (payload.tokenType) {
+      return null;
+    }
     return await this.authService.validateUser(payload.userId);
   }
 

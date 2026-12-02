@@ -82,6 +82,10 @@ const config: Config = {
       expiresIn: process.env.JWT_EXPIRATION_TIME || '1h',
       refreshExpiresIn: process.env.JWT_REFRESH_EXPIRATION_TIME || '7d',
     },
+    mfa: {
+      enabled: process.env.MFA_ENABLED === 'true',
+      codeSecret: process.env.MFA_CODE_SECRET || '',
+    },
     github: {
       enabled: process.env.GITHUB_AUTH_ENABLED === 'true',
       clientId: process.env.GITHUB_CLIENT_ID || 'test',

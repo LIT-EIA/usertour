@@ -24,6 +24,7 @@ import {
   SendResetPasswordEmailProcessor,
 } from './auth.processor';
 import { StripeModule } from '@golevelup/nestjs-stripe';
+import { AccountLockModule } from './account-lock/account-lock.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { StripeModule } from '@golevelup/nestjs-stripe';
     BullModule.registerQueue({ name: QUEUE_SEND_RESET_PASSWORD_EMAIL }),
     BullModule.registerQueue({ name: QUEUE_INITIALIZE_PROJECT }),
     TeamModule,
+    AccountLockModule,
     (StripeModule as any).externallyConfigured(StripeModule, 0),
   ],
   providers: [

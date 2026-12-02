@@ -58,6 +58,39 @@ model User {
   accounts      Account[]
   refreshTokens RefreshToken[]
   invites       Invite[]
+
+  /// Account lockout and email-code MFA state
+  failedLoginCount   Int       @default(0)
+  passwordResetCount Int       @default(0)
+  failedMfaCount     Int       @default(0)
+  mfaCodeSentCount   Int       @default(0)
+  lockState          LockState @default(NONE)
+  lockedAt           DateTime? @db.Timestamptz(6)
+  /// HMAC-SHA256 of the current MFA code; the plain code is never stored
+  mfaCodeHash        String?
+  mfaCodeExpiresAt   DateTime? @db.Timestamptz(6)
+  mfaTrustedDevices  MfaTrustedDevice[]
+}
+
+/// Browser where the user chose "Remember this device" after a valid MFA code: no code is asked
+/// there until expiresAt. Deleted on password change or reset and on unlock.
+model MfaTrustedDevice {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  /// SHA-256 of the random token stored in the browser cookie; the token itself is never stored
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([userId])
+}
+
+enum LockState {
+  NONE
+  SOFT
+  MFA_SOFT
+  HARD
 }
 
 model Register {
