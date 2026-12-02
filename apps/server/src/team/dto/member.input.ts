@@ -74,3 +74,14 @@ export class ActiveUserProjectInput {
   @IsNotEmpty()
   projectId: string;
 }
+
+@InputType()
+export class UnlockTeamMemberInput {
+  @Field(() => String, { nullable: false })
+  @IsNotEmpty()
+  projectId: string;
+
+  @Field(() => String, { nullable: false })
+  @IsNotEmpty()
+  userId: string;
+}

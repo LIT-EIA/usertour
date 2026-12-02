@@ -3,6 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
 import { PrismaService } from 'nestjs-prisma';
 import { ConfigService } from '@nestjs/config';
+import { AccountLockService } from '@/auth/account-lock/account-lock.service';
 
 @Injectable()
 export class TeamService {
@@ -10,14 +11,33 @@ export class TeamService {
   constructor(
     private prisma: PrismaService,
     private configService: ConfigService,
+    private accountLockService: AccountLockService,
   ) {}
 
   async getTeamMembers(projectId: string) {
-    return await this.prisma.userOnProject.findMany({
+    const members = await this.prisma.userOnProject.findMany({
       where: { projectId },
       include: { user: true },
       orderBy: { createdAt: 'desc' },
     });
+    // Only Owners can list members, so exposing the lock state here is safe.
+    return members.map((member) => ({ ...member, userLockState: member.user?.lockState }));
+  }
+
+  /**
+   * Unlock a member (rule 7): clears every lockout counter and lock, including a hard-lock.
+   * The caller must be an Owner of `projectId` (checked by TeamGuard) and the user a member.
+   */
+  async unlockTeamMember(actorId: string, userId: string, projectId: string) {
+    const userOnProject = await this.prisma.userOnProject.findFirst({
+      where: { userId, projectId },
+    });
+    if (!userOnProject) {
+      throw new ParamsError();
+    }
+
+    await this.accountLockService.apply(userId, { type: 'ADMIN_UNLOCK' });
+    this.logger.log(`User ${userId} unlocked by Owner ${actorId} of project ${projectId}`);
   }
 
   async getInvites(projectId: string) {

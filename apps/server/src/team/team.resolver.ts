@@ -7,6 +7,7 @@ import {
   ChangeTeamMemberRoleInput,
   InviteTeamMemberInput,
   RemoveTeamMemberInput,
+  UnlockTeamMemberInput,
   ActiveUserProjectInput,
 } from './dto/member.input';
 import { UserEntity } from '@/common/decorators/user.decorator';
@@ -68,6 +69,13 @@ export class TeamResolver {
   @Roles([RolesScopeEnum.OWNER])
   async changeTeamMemberRole(@Args('data') data: ChangeTeamMemberRoleInput) {
     await this.teamService.changeTeamMemberRole(data.userId, data.projectId, data.role);
+    return true;
+  }
+
+  @Mutation(() => Boolean)
+  @Roles([RolesScopeEnum.OWNER])
+  async unlockTeamMember(@UserEntity() user: User, @Args('data') data: UnlockTeamMemberInput) {
+    await this.teamService.unlockTeamMember(user.id, data.userId, data.projectId);
     return true;
   }
 
