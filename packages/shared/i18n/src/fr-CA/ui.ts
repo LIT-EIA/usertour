@@ -596,6 +596,12 @@ const translations = {
       changeRoleMenuItem: 'Changer le rôle',
       transferOwnerMenuItem: 'Transférer la propriété',
       removeMenuItem: 'Retirer le membre',
+      unlockMenuItem: 'Déverrouiller le compte',
+      lockStates: {
+        SOFT: 'Verrouillé',
+        MFA_SOFT: 'Verrouillé (code de vérification)',
+        HARD: 'Verrouillé : déverrouillage requis',
+      },
       roles: {
         admin: 'Administrateur',
         viewer: 'Observateur',
@@ -640,6 +646,15 @@ const translations = {
         cancelButton: 'Annuler',
         confirmButton: 'Retirer le membre',
         failure: 'Échec du retrait du membre.',
+      },
+      unlock: {
+        title: 'Déverrouiller le compte',
+        description:
+          'Déverrouiller <strong>{{email}}</strong>? Cela efface toutes les tentatives de connexion, de code de vérification et de réinitialisation du mot de passe, afin que cette personne puisse se connecter de nouveau.',
+        cancelButton: 'Annuler',
+        confirmButton: 'Déverrouiller le compte',
+        success: 'Compte déverrouillé.',
+        failure: 'Échec du déverrouillage du compte.',
       },
       transferOwner: {
         title: 'Transférer la propriété du compte',

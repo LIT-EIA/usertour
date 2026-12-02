@@ -586,6 +586,12 @@ const translations = {
       changeRoleMenuItem: 'Change role',
       transferOwnerMenuItem: 'Transfer ownership',
       removeMenuItem: 'Remove member',
+      unlockMenuItem: 'Unlock account',
+      lockStates: {
+        SOFT: 'Locked',
+        MFA_SOFT: 'Locked (verification code)',
+        HARD: 'Locked: needs unlock',
+      },
       roles: {
         admin: 'Admin',
         viewer: 'Viewer',
@@ -630,6 +636,15 @@ const translations = {
         cancelButton: 'Cancel',
         confirmButton: 'Remove member',
         failure: 'Failed to remove member.',
+      },
+      unlock: {
+        title: 'Unlock account',
+        description:
+          'Unlock <strong>{{email}}</strong>? This clears every failed login, verification code and password reset attempt, so they can log in again.',
+        cancelButton: 'Cancel',
+        confirmButton: 'Unlock account',
+        success: 'Account unlocked.',
+        failure: 'Failed to unlock the account.',
       },
       transferOwner: {
         title: 'Transfer account ownership',

@@ -34,6 +34,7 @@ import {
   removeTeamMember,
   resendMfaCode,
   signUp,
+  unlockTeamMember,
   verifyMfaCode,
   updateContent,
   updateContentVersion,
@@ -228,6 +229,7 @@ export const useQueryTeamMemberListQuery = (projectId: string) => {
       email: item.user.email,
       role: item.role,
       logo: item.user.logo,
+      lockState: item.userLockState ?? undefined,
       isInvite: false,
       createdAt: item.createdAt,
     })) ?? [];
@@ -295,6 +297,16 @@ export const useChangeTeamMemberRoleMutation = () => {
   const invoke = async (projectId: string, userId: string, role: string): Promise<boolean> => {
     const response = await mutation({ variables: { projectId, userId, role } });
     return !!response.data?.changeTeamMemberRole;
+  };
+
+  return { invoke, loading, error };
+};
+
+export const useUnlockTeamMemberMutation = () => {
+  const [mutation, { loading, error }] = useMutation(unlockTeamMember);
+  const invoke = async (projectId: string, userId: string): Promise<boolean> => {
+    const response = await mutation({ variables: { projectId, userId } });
+    return !!response.data?.unlockTeamMember;
   };
 
   return { invoke, loading, error };
