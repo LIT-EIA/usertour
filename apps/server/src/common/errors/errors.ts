@@ -41,14 +41,6 @@ export class ParamsError extends BaseError {
   };
 }
 
-export class OAuthError extends BaseError {
-  code = 'E0004';
-  messageDict = {
-    en: 'Authorization process failed, please try again',
-    fr: "Le processus d'autorisation a échoué, veuillez réessayer",
-  };
-}
-
 export class AccountNotFoundError extends BaseError {
   code = 'E0005';
   messageDict = {
@@ -169,12 +161,20 @@ export class LicenseDecodeError extends BaseError {
   };
 }
 
+export class InviteOnlyError extends BaseError {
+  code = 'E0020';
+  messageDict = {
+    en: 'Registration is by invitation only. Ask a project admin to invite you.',
+    fr: 'L’inscription se fait uniquement sur invitation. Demandez à un administrateur de projet de vous inviter.',
+  };
+}
+
 /**
  * Generic login failure: unknown email, wrong password or locked account all look the same to
  * an unauthenticated caller. The real reason is only in the server logs.
  */
 export class InvalidCredentialsError extends BaseError {
-  code = 'E0020';
+  code = 'E0023';
   messageDict = {
     en: 'Email or password is incorrect. If you keep having trouble, reset your password.',
     fr: 'Courriel ou mot de passe incorrect. Si le problème persiste, réinitialisez votre mot de passe.',
@@ -357,7 +357,7 @@ const errorMap = {
   E0000: UnknownError,
   E0001: ConnectionError,
   E0003: ParamsError,
-  E0004: OAuthError,
+  // E0004 was OAuthError, retired with third-party sign-in. Do not reuse the code.
   E0005: AccountNotFoundError,
   E0006: PasswordIncorrect,
   E0007: EmailAlreadyRegistered,
@@ -373,9 +373,10 @@ const errorMap = {
   E0017: LicenseExpiredError,
   E0018: LicenseProjectMismatchError,
   E0019: LicenseDecodeError,
-  E0020: InvalidCredentialsError,
+  E0020: InviteOnlyError,
   E0021: InvalidMfaCodeError,
   E0022: MfaCodeNotSentError,
+  E0023: InvalidCredentialsError,
   E1000: InvalidApiKeyError,
   E1001: UserNotFoundError,
   E1002: CompanyNotFoundError,
