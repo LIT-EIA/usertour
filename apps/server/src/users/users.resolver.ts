@@ -1,5 +1,6 @@
 import { UserEntity } from '@/common/decorators/user.decorator';
-import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { Args, Context, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { Request } from 'express';
 import { PrismaService } from 'nestjs-prisma';
 import { ChangeEmailInput } from './dto/change-email.input';
 import { ChangePasswordInput } from './dto/change-password.input';
@@ -8,6 +9,7 @@ import { User } from './models/user.model';
 import { UsersService } from './users.service';
 import { AuthService } from '@/auth/auth.service';
 import { formatFullName } from '@/utils/person-name';
+import { REFRESH_TOKEN_COOKIE } from '@/utils/cookie';
 @Resolver(() => User)
 export class UsersResolver {
   constructor(
@@ -30,8 +32,14 @@ export class UsersResolver {
   async changePassword(
     @UserEntity() user: User,
     @Args('data') changePassword: ChangePasswordInput,
+    @Context() context: { req: Request },
   ) {
-    return this.usersService.changePassword(user.id, user.password, changePassword);
+    return this.usersService.changePassword(
+      user.id,
+      user.password,
+      changePassword,
+      context.req.cookies?.[REFRESH_TOKEN_COOKIE],
+    );
   }
 
   @Mutation(() => User)

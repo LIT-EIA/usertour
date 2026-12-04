@@ -9,6 +9,7 @@ import {
 } from '@usertour-packages/table';
 import { MemberListAction } from './member-list-action';
 import type { TeamMember } from '@usertour/types';
+import { TeamMemberLockState } from '@usertour/types';
 import { useMemberContext } from '@/contexts/member-context';
 import { Badge } from '@usertour-packages/badge';
 import { UserAvatar } from '@/components/molecules/user-avatar';
@@ -28,6 +29,9 @@ const MemberListContentTableRow = (props: MemberListContentTableRowProps) => {
           <UserAvatar email={data.email} name={data.name} decorative />
           <span>{data.name}</span>
           {data.isInvite && <Badge variant="success">{t('settings.team.invitePending')}</Badge>}
+          {data.lockState && data.lockState !== TeamMemberLockState.NONE && (
+            <Badge variant="destructive">{t(`settings.team.lockStates.${data.lockState}`)}</Badge>
+          )}
         </div>
       </TableCell>
       <TableCell>{data.email}</TableCell>

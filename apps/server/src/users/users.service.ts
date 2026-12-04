@@ -1,3 +1,5 @@
+import { AccountLockService } from '@/auth/account-lock/account-lock.service';
+import { AuthService } from '@/auth/auth.service';
 import { PasswordService } from '@/auth/password.service';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'nestjs-prisma';
@@ -12,6 +14,8 @@ export class UsersService {
   constructor(
     private prisma: PrismaService,
     private passwordService: PasswordService,
+    private authService: AuthService,
+    private accountLockService: AccountLockService,
   ) {}
 
   updateUser(userId: string, { firstName, lastName, avatarUrl }: UpdateUserInput) {
@@ -41,7 +45,16 @@ export class UsersService {
     return !!user;
   }
 
-  async changePassword(userId: string, userPassword: string, changePassword: ChangePasswordInput) {
+  /**
+   * Change the password of the signed-in user. Every other session is revoked; the caller's
+   * session (its refresh token) is kept.
+   */
+  async changePassword(
+    userId: string,
+    userPassword: string,
+    changePassword: ChangePasswordInput,
+    currentRefreshToken?: string,
+  ) {
     const passwordValid = await this.passwordService.validatePassword(
       changePassword.oldPassword,
       userPassword,
@@ -53,12 +66,16 @@ export class UsersService {
 
     const hashedPassword = await this.passwordService.hashPassword(changePassword.newPassword);
 
-    return this.prisma.user.update({
+    const user = await this.prisma.user.update({
       data: {
         password: hashedPassword,
       },
       where: { id: userId },
     });
+    await this.authService.revokeOtherRefreshTokens(userId, currentRefreshToken);
+    // Rule 12: a new password means every browser must pass the MFA code again.
+    await this.accountLockService.forgetTrustedDevices(userId);
+    return user;
   }
 
   async changeEmail(userId: string, userPassword: string, input: ChangeEmailInput) {
