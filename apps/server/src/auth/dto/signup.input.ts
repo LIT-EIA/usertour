@@ -15,7 +15,11 @@ export class SignupInput {
 
   @Field(() => String, { nullable: false })
   @IsNotEmpty()
-  userName: string;
+  firstName: string;
+
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  lastName?: string;
 
   @Field(() => String, { nullable: true })
   companyName?: string;
