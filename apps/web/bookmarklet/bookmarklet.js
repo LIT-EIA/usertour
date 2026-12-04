@@ -1,3 +1,4 @@
+
 (function () {
 
   // Only open once
@@ -86,7 +87,6 @@
 
     .custom-modal * {
       font-family: 'Roboto', sans-serif !important;
-      color: #000 !important;
     }
 
     .custom-modal .fa,
@@ -148,15 +148,16 @@
       right: 10px;
       background: none;
       border: none;
-      font-size: 16.8px !important;
-      color: #666 !important;
+      font-size: 15px !important;
+      color: #666;
       cursor: pointer;
       transition: color 0.2s ease;
       font-family: 'Roboto', sans-serif !important;
+      justify-self: end;
     }
 
     .close-button:hover {
-      color: #000 !important;
+      color: #8971ff !important;
     }
 
     .button-grid {
@@ -238,7 +239,7 @@
     }
 
     input:checked + .slider {
-      background-color: #5533FF!important;
+      background-color: #5533FF !important;
     }
 
     input:checked + .slider:before {
@@ -252,20 +253,23 @@
     }
 
     .custom-button {
-      padding: 6px 10px;
+      display: flex;
+      allign-items: flex-start; 
+      top: 16px;
+      left: 10px;
       border: none;
-      border-radius: 6px;
-      background: #e0e0e0;
-      color: #000 !important;
-      font-size: 11.9px !important;
+      color: #666;
+      background: #F1F5F9;
+      font-size: 8px !important;
       cursor: pointer;
       transition: background 0.2s ease;
       font-family: 'Roboto', sans-serif !important;
     }
 
     .custom-button:hover {
-      background: #775CFF;
+      color: #8971ff;
     }
+
 
     @keyframes fadeIn {
       from { opacity: 0; } to { opacity: 1; }
@@ -356,25 +360,49 @@
     }
 
     .modal-title {
-      margin-bottom: 0!important;
+      margin: 0;
+      line-height: 1;
     }
 
     .modal-header {
+      display: grid;
+      grid-template-columns: 40px 1fr 40px;
+      align-items: center;
+      padding: 10px 15px;
       background: #F1F5F9;
-      height: 20px;
+      border-bottom: 1px solid #E3E9F1;
       border-radius: 10px 10px 0 0;
-      padding: 20px;
+    }
+
+    .header-left {
+      justify-self: start;
+    }
+
+    .header-center {
       display: flex;
       align-items: center;
-      border-bottom: 1px solid #E3E9F1;
+      gap: 8px;
+      justify-self: center;
+    }
+
+    .header-right {
+      justify-self: end;
+    }
+
+    .go-back { 
+      position: absolute;
+    }
+
+    .usertour-logo,
+    .modal-title {
+      display: flex;
+      justify-content: flex-start;
+      gap: 8px;
+      padding-top: 10px;
     }
       
     .modal-content {
       padding: 0 20px 20px 20px;
-    }
-
-    .usertour-logo {
-      margin-right: 10px;
     }
 
     .debug-details {
@@ -507,17 +535,24 @@
   `;
   shadowRoot.appendChild(style);
 
-  // Create modal
+  // Create modal (Removed "back button" line 545)
   const overlay = document.createElement('div');
   overlay.className = 'custom-modal-overlay';
   overlay.innerHTML = `
     <div class="custom-modal">
-      <div class="modal-header">
-        <svg class="usertour-logo" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1" width="20" height="20" viewBox="0 0 30 30" wm-editor-extension-available="true"><defs><clipPath id="master_svg0_7_48"><rect x="0" y="0" width="30" height="30" rx="0"/></clipPath></defs><g><g clip-path="url(#master_svg0_7_48)"><g><path d="M0,6.8759790625C0,6.8759790625,8.35842,28.1924390625,8.35842,28.1924390625C8.35842,28.1924390625,9.28417,4.7900390625,9.28417,4.7900390625C9.28417,4.7900390625,0,6.8759790625,0,6.8759790625C0,6.8759790625,0,6.8759790625,0,6.8759790625Z" fill="#5533FF" fill-opacity="1"/></g><g><path d="M11.4051551171875,4.38867C11.4051551171875,4.38867,8.6512451171875,28.2246,8.6512451171875,28.2246C8.6512451171875,28.2246,29.9998451171875,0,29.9998451171875,0C29.9998451171875,0,11.4051551171875,4.38867,11.4051551171875,4.38867C11.4051551171875,4.38867,11.4051551171875,4.38867,11.4051551171875,4.38867Z" fill="#5533FF" fill-opacity="1"/></g></g></g></svg><h2 class="modal-title">Usertour Helper</h2>
-        <button class="close-button" aria-label="Close modal">&times;</button>
-      </div>
+        <div class="modal-header">
+          <div class="header-left">
+          
+          </div>
+          <div class="header-center">
+            <svg class="usertour-logo" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1" width="20" height="20" viewBox="0 0 30 30" wm-editor-extension-available="true"><defs><clipPath id="master_svg0_7_48"><rect x="0" y="0" width="30" height="30" rx="0"/></clipPath></defs><g><g clip-path="url(#master_svg0_7_48)"><g><path d="M0,6.8759790625C0,6.8759790625,8.35842,28.1924390625,8.35842,28.1924390625C8.35842,28.1924390625,9.28417,4.7900390625,9.28417,4.7900390625C9.28417,4.7900390625,0,6.8759790625,0,6.8759790625C0,6.8759790625,0,6.8759790625,0,6.8759790625Z" fill="#5533FF" fill-opacity="1"/></g><g><path d="M11.4051551171875,4.38867C11.4051551171875,4.38867,8.6512451171875,28.2246,8.6512451171875,28.2246C8.6512451171875,28.2246,29.9998451171875,0,29.9998451171875,0C29.9998451171875,0,11.4051551171875,4.38867,11.4051551171875,4.38867C11.4051551171875,4.38867,11.4051551171875,4.38867,11.4051551171875,4.38867Z" fill="#5533FF" fill-opacity="1"/></g></g></g></svg><h2 class="modal-title">Usertour Helper</h2>
+          </div>
+          <div class="header-right">
+            <button class="close-button" aria-label="Close modal">&times;</button>
+          </div>
+        </div>
       <div class="modal-content">
-      <h3>Selectors</h3>
+        <h3>Selectors</h3>
       <div class="button-grid">
         <button class="custom-button select-main-only-2" aria-label="Select an element">
           <i class="fa fa-mouse-pointer"></i>
@@ -570,7 +605,6 @@
         </div>
       </div>
      </div>
-    </div>
   `;
 
   const modal = overlay.querySelector('.custom-modal');
@@ -581,7 +615,9 @@
 
   // Utility functions
   function attachCloseAction(button) {
-    button.addEventListener('click', () => overlay.remove());
+    button.addEventListener('click', () => {
+      overlay.style.display = 'none';
+    });
   }
 
   function attachButtonAction(button, action) {
@@ -602,8 +638,15 @@
     selectorOverlay.innerHTML = `
       <div class="custom-modal">
         <div class="modal-header">
-          <svg class="usertour-logo" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1" width="20" height="20" viewBox="0 0 30 30" wm-editor-extension-available="true"><defs><clipPath id="master_svg0_7_48"><rect x="0" y="0" width="30" height="30" rx="0"/></clipPath></defs><g><g clip-path="url(#master_svg0_7_48)"><g><path d="M0,6.8759790625C0,6.8759790625,8.35842,28.1924390625,8.35842,28.1924390625C8.35842,28.1924390625,9.28417,4.7900390625,9.28417,4.7900390625C9.28417,4.7900390625,0,6.8759790625,0,6.8759790625C0,6.8759790625,0,6.8759790625,0,6.8759790625Z" fill="#5533FF" fill-opacity="1"/></g><g><path d="M11.4051551171875,4.38867C11.4051551171875,4.38867,8.6512451171875,28.2246,8.6512451171875,28.2246C8.6512451171875,28.2246,29.9998451171875,0,29.9998451171875,0C29.9998451171875,0,11.4051551171875,4.38867,11.4051551171875,4.38867C11.4051551171875,4.38867,11.4051551171875,4.38867,11.4051551171875,4.38867Z" fill="#5533FF" fill-opacity="1"/></g></g></g></svg><h2 class="modal-title">Usertour Helper</h2>
-          <button class="close-button" aria-label="Close modal">&times;</button>
+          <div class="header-left">
+            <button class="custom-button go-back" aria-label="Go back modal"> <i class="fa fa-arrow-left"></i></button>
+          </div>
+          <div class="header-center">
+            <svg class="usertour-logo" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1" width="20" height="20" viewBox="0 0 30 30" wm-editor-extension-available="true"><defs><clipPath id="master_svg0_7_48"><rect x="0" y="0" width="30" height="30" rx="0"/></clipPath></defs><g><g clip-path="url(#master_svg0_7_48)"><g><path d="M0,6.8759790625C0,6.8759790625,8.35842,28.1924390625,8.35842,28.1924390625C8.35842,28.1924390625,9.28417,4.7900390625,9.28417,4.7900390625C9.28417,4.7900390625,0,6.8759790625,0,6.8759790625C0,6.8759790625,0,6.8759790625,0,6.8759790625Z" fill="#5533FF" fill-opacity="1"/></g><g><path d="M11.4051551171875,4.38867C11.4051551171875,4.38867,8.6512451171875,28.2246,8.6512451171875,28.2246C8.6512451171875,28.2246,29.9998451171875,0,29.9998451171875,0C29.9998451171875,0,11.4051551171875,4.38867,11.4051551171875,4.38867C11.4051551171875,4.38867,11.4051551171875,4.38867,11.4051551171875,4.38867Z" fill="#5533FF" fill-opacity="1"/></g></g></g></svg><h2 class="modal-title">Usertour Helper</h2>
+          </div>
+          <div class="header-right">
+            <button class="close-button" aria-label="Close modal">&times;</button>
+          </div>
         </div>
         <div class="modal-content">
           <h3>Selector Details</h3>
@@ -643,11 +686,16 @@
             </div>
           </div>
         </div>
-      </div>
     `;
 
     const selectorModal = selectorOverlay.querySelector('.custom-modal');
     selectorModal.querySelector('.close-button').onclick = () => shadowHost.remove();
+
+    // Back to main helper modal
+    selectorModal.querySelector('.go-back').onclick = () => {
+    selectorOverlay.remove();
+    overlay.style.display = 'flex';
+    };
 
     const fieldData = [
       elementText || '',
@@ -1684,8 +1732,15 @@
     trapOverlay.innerHTML = `
       <div class="custom-modal">
         <div class="modal-header">
-          ${overlay.querySelector('.usertour-logo').outerHTML}<h2 class="modal-title">Usertour Helper</h2>
-          <button class="close-button" aria-label="Close modal">&times;</button>
+            <div class="header-left">
+              <button class="custom-button go-back" aria-label="Go back modal"> <i class="fa fa-arrow-left"></i></button>
+            </div>
+            <div class="header-center">
+              ${overlay.querySelector('.usertour-logo').outerHTML}<h2 class="modal-title">Usertour Helper</h2>
+            </div>
+            <div class="header-right">
+              <button class="close-button" aria-label="Close modal">&times;</button>
+            </div>
         </div>
         <div class="modal-content">
           <h3>Focus Trap Details</h3>
@@ -1694,6 +1749,11 @@
       </div>
     `;
     trapOverlay.querySelector('.close-button').onclick = () => shadowHost.remove();
+    // Back to main helper modal
+    trapOverlay.querySelector('.go-back').onclick = () => {
+    trapOverlay.remove();
+    overlay.style.display = 'flex';
+    };
     shadowRoot.appendChild(trapOverlay);
     return trapOverlay.querySelector('.trap-result');
   }
@@ -1850,14 +1910,18 @@
 
   const detectTrapButton = modal.querySelector('.detect-trap');
   attachButtonAction(detectTrapButton, async () => {
-    overlay.remove();
-    const container = await pickModal();
+    overlay.style.display = 'none';
+  const container = await pickModal();
     if (!container) {
-      shadowRoot.appendChild(overlay);
+    overlay.style.display = 'flex';
       return;
     }
     const trapResult = showTrapModal();
-    showTrapResult(trapResult, container, await detectFocusTrap(container));
+    showTrapResult(
+      trapResult,
+      container,
+      await detectFocusTrap(container)
+    );
   });
 
   // Option buttons example
