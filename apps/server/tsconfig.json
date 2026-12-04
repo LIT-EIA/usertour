@@ -9,10 +9,11 @@
     "target": "es2017",
     "sourceMap": true,
     "outDir": "./dist",
-    "baseUrl": "./",
     "incremental": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
+    "strict": false,
+    "types": ["node", "jest"],
     "paths": {
       "@/*": ["./src/*"]
     }

@@ -22,6 +22,8 @@ import {
 } from './auth.processor';
 import { StripeModule } from '@golevelup/nestjs-stripe';
 import { AccountLockModule } from './account-lock/account-lock.module';
+import { EMAIL_JOB_OPTIONS } from '@/common/mail/mail.constants';
+import { MailModule } from '@/common/mail/mail.module';
 
 @Module({
   imports: [
@@ -37,8 +39,15 @@ import { AccountLockModule } from './account-lock/account-lock.module';
       },
       inject: [ConfigService],
     }),
-    BullModule.registerQueue({ name: QUEUE_SEND_MAGIC_LINK_EMAIL }),
-    BullModule.registerQueue({ name: QUEUE_SEND_RESET_PASSWORD_EMAIL }),
+    BullModule.registerQueue({
+      name: QUEUE_SEND_MAGIC_LINK_EMAIL,
+      defaultJobOptions: EMAIL_JOB_OPTIONS,
+    }),
+    BullModule.registerQueue({
+      name: QUEUE_SEND_RESET_PASSWORD_EMAIL,
+      defaultJobOptions: EMAIL_JOB_OPTIONS,
+    }),
+    MailModule,
     BullModule.registerQueue({ name: QUEUE_INITIALIZE_PROJECT }),
     TeamModule,
     AccountLockModule,

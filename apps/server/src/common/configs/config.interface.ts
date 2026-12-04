@@ -1,3 +1,5 @@
+import type { MailTemplate } from '@/common/mail/mail.types';
+
 export interface Config {
   nest: {
     port: number;
@@ -27,11 +29,13 @@ export interface Config {
     schema: string;
     url: string;
   };
-  email: {
-    host: string;
-    port: number;
-    user: string;
-    pass: string;
+  mail: {
+    enabled: boolean;
+    /** Log email payloads (contains personal data). */
+    printEnabled: boolean;
+    url: string;
+    apiKey: string;
+    templates: Record<MailTemplate, string>;
   };
   redis: {
     host: string;
