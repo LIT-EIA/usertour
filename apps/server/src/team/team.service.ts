@@ -1,9 +1,13 @@
 import { ParamsError, TeamMemberLimitError } from '@/common/errors';
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
+import type { Invite } from '@prisma/client';
 import { PrismaService } from 'nestjs-prisma';
 import { ConfigService } from '@nestjs/config';
+import { MailService } from '@/common/mail/mail.service';
+import type { MailPersonalisationMap } from '@/common/mail/mail.types';
 import { formatFullName, normalizeNamePart } from '@/utils/person-name';
+import type { PersonName } from '@/utils/person-name';
 import type { InviteTeamMemberInput } from './dto/member.input';
 
 @Injectable()
@@ -12,6 +16,7 @@ export class TeamService {
   constructor(
     private prisma: PrismaService,
     private configService: ConfigService,
+    private mailService: MailService,
   ) {}
 
   async getTeamMembers(projectId: string) {
@@ -158,7 +163,7 @@ export class TeamService {
     // validate team member limit
     await this.validateTeamMemberLimit(projectId, project.subscriptionId);
 
-    const result = await this.prisma.invite.create({
+    const invite = await this.prisma.invite.create({
       data: {
         email,
         firstName: firstName.trim(),
@@ -168,21 +173,40 @@ export class TeamService {
         userId: sender.id,
       },
     });
-    await this.sendInviteEmail(result.code, email, formatFullName(sender));
+
+    try {
+      await this.sendInviteEmail({
+        code: invite.code,
+        email,
+        firstName: invite.firstName,
+        inviterName: formatInviter(sender),
+        teamName: project.name,
+      });
+    } catch (error) {
+      // Drop the invite if the email failed; the inviter can retry.
+      await this.prisma.invite.update({ where: { id: invite.id }, data: { deleted: true } });
+      throw error;
+    }
   }
 
-  async sendEmail(data: unknown) {
-    console.log(data);
-  }
-
-  async sendInviteEmail(code: string, email: string, fromUserName: string) {
+  async sendInviteEmail({
+    code,
+    email,
+    firstName,
+    inviterName,
+    teamName,
+  }: Pick<Invite, 'code' | 'email' | 'firstName'> &
+    Pick<MailPersonalisationMap['teamInvite'], 'inviterName' | 'teamName'>): Promise<void> {
     const url = `${this.configService.get('app.homepageUrl')}/auth/invite/${code}`;
-
-    return await this.sendEmail({
-      from: this.configService.get('auth.email.sender'), // sender address
-      to: email, // list of receivers
-      subject: `${fromUserName} invited you to Usertour`, // Subject line
-      data: { url: url }, // html body
+    await this.mailService.send({
+      to: email,
+      template: 'teamInvite',
+      personalisation: {
+        firstName,
+        inviterName,
+        teamName,
+        url,
+      },
     });
   }
 
@@ -242,3 +266,13 @@ export class TeamService {
     });
   }
 }
+
+/** "Full Name (email)", or whichever part exists. */
+const formatInviter = (sender: PersonName & { email: string | null }): string => {
+  const fullName = formatFullName(sender);
+  const email = sender.email ?? '';
+  if (fullName && email) {
+    return `${fullName} (${email})`;
+  }
+  return fullName || email;
+};
