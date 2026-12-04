@@ -596,6 +596,12 @@ const translations = {
       changeRoleMenuItem: 'Changer le rôle',
       transferOwnerMenuItem: 'Transférer la propriété',
       removeMenuItem: 'Retirer le membre',
+      unlockMenuItem: 'Déverrouiller le compte',
+      lockStates: {
+        SOFT: 'Verrouillé',
+        MFA_SOFT: 'Verrouillé (code de vérification)',
+        HARD: 'Verrouillé : déverrouillage requis',
+      },
       roles: {
         admin: 'Administrateur',
         viewer: 'Observateur',
@@ -640,6 +646,15 @@ const translations = {
         cancelButton: 'Annuler',
         confirmButton: 'Retirer le membre',
         failure: 'Échec du retrait du membre.',
+      },
+      unlock: {
+        title: 'Déverrouiller le compte',
+        description:
+          'Déverrouiller <strong>{{email}}</strong>? Cela efface toutes les tentatives de connexion, de code de vérification et de réinitialisation du mot de passe, afin que cette personne puisse se connecter de nouveau.',
+        cancelButton: 'Annuler',
+        confirmButton: 'Déverrouiller le compte',
+        success: 'Compte déverrouillé.',
+        failure: 'Échec du déverrouillage du compte.',
       },
       transferOwner: {
         title: 'Transférer la propriété du compte',
@@ -1203,7 +1218,7 @@ const translations = {
     errors: {
       invalidEmail: 'Veuillez entrer un courriel valide.',
       passwordRequired: 'Veuillez entrer votre mot de passe.',
-      passwordTooShort: 'Le mot de passe doit contenir au moins 8 caractères.',
+      passwordTooShort: 'Le mot de passe doit contenir au moins 12 caractères.',
       confirmPasswordRequired: 'Veuillez confirmer votre mot de passe.',
       repeatPasswordRequired: 'Veuillez entrer votre mot de passe à nouveau.',
       passwordsDoNotMatch: 'Les mots de passe ne correspondent pas.',
@@ -1237,6 +1252,19 @@ const translations = {
       forgotPassword: 'Mot de passe oublié?',
       noAccountPrompt: 'Pas encore de compte?',
       signUpCta: "S'inscrire pour un essai gratuit",
+    },
+    mfa: {
+      title: 'Vérifiez vos courriels',
+      description:
+        'Nous avons envoyé un code à 6 chiffres à votre adresse courriel. Entrez-le pour terminer la connexion. Le code est valide pendant 15 minutes.',
+      codeLabel: 'Code de vérification',
+      codePlaceholder: 'Entrez le code à 6 chiffres',
+      codeInvalid: 'Entrez le code à 6 chiffres reçu par courriel.',
+      rememberDevice: 'Ne plus demander de code sur cet appareil pendant 30 jours',
+      submitButton: 'Vérifier et se connecter',
+      resendButton: 'Renvoyer le code',
+      resendSuccess: 'Un nouveau code est en route. Les codes précédents ne fonctionnent plus.',
+      backToSignIn: 'Retour à la connexion',
     },
     magicLink: {
       title: 'Préparez-vous, le plaisir commence!',

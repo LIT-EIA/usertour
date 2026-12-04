@@ -7,7 +7,16 @@ export type TeamMember = {
   createdAt: string;
   isInvite?: boolean;
   logo?: string;
+  /** Account lockout state; only set for members (not invites). */
+  lockState?: TeamMemberLockState;
 };
+
+export enum TeamMemberLockState {
+  NONE = 'NONE',
+  SOFT = 'SOFT',
+  MFA_SOFT = 'MFA_SOFT',
+  HARD = 'HARD',
+}
 
 export enum TeamMemberRole {
   ADMIN = 'ADMIN',

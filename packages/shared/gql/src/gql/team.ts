@@ -6,6 +6,7 @@ export const getTeamMembers = gql`
       id
       role
       createdAt
+      userLockState
       user {
         id
         name
@@ -57,6 +58,12 @@ export const cancelInvite = gql`
 export const removeTeamMember = gql`
   mutation removeTeamMember($projectId: String!, $userId: String!) {
     removeTeamMember(data: { projectId: $projectId, userId: $userId } )
+  }
+`;
+
+export const unlockTeamMember = gql`
+  mutation unlockTeamMember($projectId: String!, $userId: String!) {
+    unlockTeamMember(data: { projectId: $projectId, userId: $userId })
   }
 `;
 
