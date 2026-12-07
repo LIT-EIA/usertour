@@ -199,6 +199,24 @@ export class MfaCodeNotSentError extends BaseError {
   };
 }
 
+/** Mail service enabled but missing URL, API key or template ID. */
+export class MailServiceConfigError extends BaseError {
+  code = 'E0024';
+  messageDict = {
+    en: 'Email delivery is not configured correctly. Please contact your administrator.',
+    fr: "L'envoi de courriels n'est pas configuré correctement. Veuillez contacter votre administrateur.",
+  };
+}
+
+/** Mail provider rejected the request or was unreachable. */
+export class MailSendError extends BaseError {
+  code = 'E0025';
+  messageDict = {
+    en: 'The email could not be sent. Please try again later.',
+    fr: "Le courriel n'a pas pu être envoyé. Veuillez réessayer plus tard.",
+  };
+}
+
 export abstract class OpenAPIError extends BaseError {
   statusCode: HttpStatus;
 }
@@ -377,6 +395,8 @@ const errorMap = {
   E0021: InvalidMfaCodeError,
   E0022: MfaCodeNotSentError,
   E0023: InvalidCredentialsError,
+  E0024: MailServiceConfigError,
+  E0025: MailSendError,
   E1000: InvalidApiKeyError,
   E1001: UserNotFoundError,
   E1002: CompanyNotFoundError,
