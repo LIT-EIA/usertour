@@ -29,11 +29,17 @@ const config: Config = {
     schema: process.env.DB_SCHEMA,
     url: process.env.DATABASE_URL,
   },
-  email: {
-    host: process.env.EMAIL_HOST,
-    port: process.env.EMAIL_PORT ? Number.parseInt(process.env.EMAIL_PORT) : 465,
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
+  mail: {
+    enabled: process.env.MAIL_SERVICE_ENABLED === 'true',
+    printEnabled: process.env.MAIL_SERVICE_PRINT_ENABLED === 'true',
+    url: process.env.MAIL_SERVICE_URL || '',
+    apiKey: process.env.MAIL_SERVICE_API_KEY || '',
+    // One provider template ID per logical template.
+    templates: {
+      verifyEmail: process.env.MAIL_SERVICE_TEMPLATE_VERIFY_EMAIL || '',
+      resetPassword: process.env.MAIL_SERVICE_TEMPLATE_RESET_PASSWORD || '',
+      teamInvite: process.env.MAIL_SERVICE_TEMPLATE_TEAM_INVITE || '',
+    },
   },
   redis: {
     host: process.env.Redis_HOST,
@@ -73,7 +79,6 @@ const config: Config = {
       domain: process.env.USERTOUR_COOKIE_DOMAIN,
     },
     email: {
-      sender: process.env.EMAIL_SENDER || 'UserTour <support@usertour.io>',
       resendApiKey: process.env.RESEND_API_KEY || 'test',
     },
     jwt: {

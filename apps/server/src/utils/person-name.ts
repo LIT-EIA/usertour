@@ -1,3 +1,5 @@
+import type { PersonNameFields } from '@/common/mail/mail.types';
+
 /** A person's name stored as separate parts (users and invites). */
 export interface PersonName {
   firstName: string | null;
@@ -11,3 +13,8 @@ export const formatFullName = ({ firstName, lastName }: Partial<PersonName>): st
 /** Normalise user input: trim, and store empty strings as null. */
 export const normalizeNamePart = (value: string | null | undefined): string | null =>
   value?.trim() || null;
+
+/** Recipient first name for emails, never null. */
+export const namePersonalisation = ({ firstName }: PersonName): PersonNameFields => ({
+  firstName: firstName ?? '',
+});
