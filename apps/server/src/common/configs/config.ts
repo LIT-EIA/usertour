@@ -39,6 +39,7 @@ const config: Config = {
       verifyEmail: process.env.MAIL_SERVICE_TEMPLATE_VERIFY_EMAIL || '',
       resetPassword: process.env.MAIL_SERVICE_TEMPLATE_RESET_PASSWORD || '',
       teamInvite: process.env.MAIL_SERVICE_TEMPLATE_TEAM_INVITE || '',
+      mfaCode: process.env.MAIL_SERVICE_TEMPLATE_MFA_CODE || '',
     },
   },
   redis: {

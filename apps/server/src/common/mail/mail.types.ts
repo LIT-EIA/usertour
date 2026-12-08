@@ -20,6 +20,14 @@ export interface MailPersonalisationMap {
     teamName: string;
     url: string;
   };
+  /** One-time login code (MFA). Both are the date the code was issued (no time). */
+  mfaCode: PersonNameFields & {
+    /** French, e.g. "7 décembre 2026". */
+    dateFR: string;
+    /** English, e.g. "December 7, 2026". */
+    dateEN: string;
+    verificationCode: string;
+  };
 }
 
 /** Logical template name; `mail.templates` maps it to a provider ID. */

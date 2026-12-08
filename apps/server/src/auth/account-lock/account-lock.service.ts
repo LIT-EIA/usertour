@@ -6,6 +6,9 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from 'nestjs-prisma';
 
 import { UnknownError } from '@/common/errors';
+import { MailService } from '@/common/mail/mail.service';
+import { formatEmailDates } from '@/utils/email-date';
+import { namePersonalisation } from '@/utils/person-name';
 
 import {
   MFA_CODE_TTL_MS,
@@ -28,6 +31,8 @@ const TRUSTED_DEVICE_TOKEN_BYTES = 32;
 const LOCK_FIELDS = {
   id: true,
   email: true,
+  firstName: true,
+  lastName: true,
   lockState: true,
   lockedAt: true,
   failedLoginCount: true,
@@ -66,6 +71,7 @@ export class AccountLockService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    private readonly mailService: MailService,
   ) {}
 
   isMfaEnabled(): boolean {
@@ -111,7 +117,7 @@ export class AccountLockService {
 
       this.logNotices(user, result.notices, resolvedEvent);
       if (mfaCode) {
-        this.deliverMfaCode(user, mfaCode);
+        await this.deliverMfaCode(user, mfaCode, now);
       }
       return { outcome: result.outcome, lockState: result.patch.lockState ?? user.lockState };
     }
@@ -239,9 +245,22 @@ export class AccountLockService {
     return createHmac('sha256', secret).update(code).digest('hex');
   }
 
-  private deliverMfaCode(user: LockedUser, code: string): void {
-    // TODO(email): send the MFA code to the user by email instead of logging it.
-    this.logger.log(`MFA code for ${user.email} (user ${user.id}): ${code} (valid 15 minutes)`);
+  /**
+   * Email the code. Failures propagate: the code is already stored, and the user can ask for
+   * a new one with "Resend code".
+   * @throws MailServiceConfigError | MailSendError
+   */
+  private async deliverMfaCode(user: LockedUser, code: string, issuedAt: Date): Promise<void> {
+    await this.mailService.send({
+      to: user.email,
+      template: 'mfaCode',
+      personalisation: {
+        ...namePersonalisation(user),
+        ...formatEmailDates(issuedAt),
+        verificationCode: code,
+      },
+    });
+    this.logger.log(`MFA code sent to user ${user.id}`);
   }
 
   private logNotices(user: LockedUser, notices: LockNotice[], event: LockEvent): void {
