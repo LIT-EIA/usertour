@@ -15,6 +15,7 @@ export enum TeamMemberLockState {
   NONE = 'NONE',
   SOFT = 'SOFT',
   MFA_SOFT = 'MFA_SOFT',
+  MFA_REQUEST = 'MFA_REQUEST',
   HARD = 'HARD',
 }
 

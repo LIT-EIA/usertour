@@ -17,9 +17,12 @@ export const MAX_FAILED_LOGINS = 3;
  * (rule 4).
  */
 export const MAX_PASSWORD_RESETS = 3;
-/** Wrong MFA codes before an MFA soft-lock (rule 10). */
+/** Wrong MFA codes before the wrong-code lock, `MFA_SOFT` (rule 10). */
 export const MAX_FAILED_MFA = 3;
-/** MFA codes sent before sending stops (rule 10). */
+/**
+ * MFA codes sent before the request lock, `MFA_REQUEST` (rule 10). It only stops new codes: the
+ * last code sent can still be entered until it expires.
+ */
 export const MAX_MFA_CODES_SENT = 3;
 /** Lifetime of an MFA code and of the MFA challenge token (rule 9). */
 export const MFA_CODE_TTL_MS = 15 * 60 * 1000;
@@ -66,7 +69,12 @@ export type LockOutcome =
   | 'SEND_RESET_EMAIL';
 
 /** Notifications to send to the user. Email sending doesn't exist yet: they are logged. */
-export type LockNotice = 'LOCKED' | 'MFA_LOCKED' | 'HARD_LOCKED' | 'UNLOCKED';
+export type LockNotice =
+  | 'LOCKED'
+  | 'MFA_LOCKED'
+  | 'MFA_REQUEST_LOCKED'
+  | 'HARD_LOCKED'
+  | 'UNLOCKED';
 
 export interface LockTransition {
   outcome: LockOutcome;
@@ -99,15 +107,25 @@ const ALL_CLEARED: Partial<LockSnapshot> = {
   ...CLEARED_MFA_CODE,
 };
 
+/** Wrong-code lock: the current code is invalidated (rule 10). */
 const mfaSoftLock = (now: Date): LockTransition =>
   result('REFUSED', { lockState: LockState.MFA_SOFT, lockedAt: now, ...CLEARED_MFA_CODE }, [
     'MFA_LOCKED',
   ]);
 
-/** Send a code if the send limit allows it, otherwise MFA soft-lock (rule 10). */
+/**
+ * Request lock: no new code is sent, but the current one stays valid until it expires
+ * (rule 10). `extra` lets the caller also clear an expired code.
+ */
+const mfaRequestLock = (now: Date, extra: Partial<LockSnapshot> = {}): LockTransition =>
+  result('REFUSED', { lockState: LockState.MFA_REQUEST, lockedAt: now, ...extra }, [
+    'MFA_REQUEST_LOCKED',
+  ]);
+
+/** Send a code if the send limit allows it, otherwise request-lock (rule 10). */
 const issueMfaCode = (state: LockSnapshot, now: Date): LockTransition => {
   if (state.mfaCodeSentCount >= MAX_MFA_CODES_SENT) {
-    return mfaSoftLock(now);
+    return mfaRequestLock(now);
   }
   return result('ISSUE_MFA_CODE', { mfaCodeSentCount: state.mfaCodeSentCount + 1 });
 };
@@ -116,6 +134,7 @@ export function transition(state: LockSnapshot, event: LockEvent, now: Date): Lo
   const { lockState } = state;
   const isHardLocked = lockState === LockState.HARD;
   const isUnlocked = lockState === LockState.NONE;
+  const isRequestLocked = lockState === LockState.MFA_REQUEST;
 
   switch (event.type) {
     case 'PASSWORD_FAILED': {
@@ -153,13 +172,15 @@ export function transition(state: LockSnapshot, event: LockEvent, now: Date): Lo
     }
 
     case 'MFA_SUBMIT': {
-      if (!isUnlocked || !state.mfaCodeHash || !state.mfaCodeExpiresAt) {
+      // The request lock doesn't stop the code already sent from being entered (rule 10).
+      const canSubmit = isUnlocked || isRequestLocked;
+      if (!canSubmit || !state.mfaCodeHash || !state.mfaCodeExpiresAt) {
         return result('REFUSED');
       }
       if (state.mfaCodeExpiresAt.getTime() <= now.getTime()) {
-        // The last allowed code expired without a successful login: MFA soft-lock (rule 10).
-        if (state.mfaCodeSentCount >= MAX_MFA_CODES_SENT) {
-          return mfaSoftLock(now);
+        // The last allowed code expired without a successful login: request lock (rule 10).
+        if (isUnlocked && state.mfaCodeSentCount >= MAX_MFA_CODES_SENT) {
+          return mfaRequestLock(now, CLEARED_MFA_CODE);
         }
         return result('REFUSED', { ...CLEARED_MFA_CODE });
       }
@@ -171,8 +192,11 @@ export function transition(state: LockSnapshot, event: LockEvent, now: Date): Lo
         }
         return result('REFUSED', { failedMfaCount });
       }
-      // Rules 3 and 10: a successful login resets the counters and consumes the code.
+      // Rules 3 and 10: a successful login resets the counters, consumes the code and lifts a
+      // request lock.
       return result('ALLOWED', {
+        lockState: LockState.NONE,
+        lockedAt: null,
         failedLoginCount: 0,
         failedMfaCount: 0,
         mfaCodeSentCount: 0,

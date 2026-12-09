@@ -684,6 +684,7 @@ type Localization {
 """Account lockout state"""
 enum LockState {
   HARD
+  MFA_REQUEST
   MFA_SOFT
   NONE
   SOFT

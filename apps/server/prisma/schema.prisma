@@ -91,6 +91,7 @@ enum LockState {
   NONE
   SOFT
   MFA_SOFT
+  MFA_REQUEST
   HARD
 }
 

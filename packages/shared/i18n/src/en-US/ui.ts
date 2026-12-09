@@ -589,7 +589,8 @@ const translations = {
       unlockMenuItem: 'Unlock account',
       lockStates: {
         SOFT: 'Locked',
-        MFA_SOFT: 'Locked (verification code)',
+        MFA_SOFT: 'Locked (wrong verification codes)',
+        MFA_REQUEST: 'Locked (too many codes requested)',
         HARD: 'Locked: needs unlock',
       },
       roles: {

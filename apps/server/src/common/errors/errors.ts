@@ -190,12 +190,12 @@ export class InvalidMfaCodeError extends BaseError {
   };
 }
 
-/** A new MFA code can't be sent (send limit reached, account locked or expired challenge). */
+/** A new MFA code can't be sent (request lock, other lock or expired challenge). */
 export class MfaCodeNotSentError extends BaseError {
   code = 'E0022';
   messageDict = {
-    en: "We couldn't send a new code. Log in again, or reset your password if the problem persists.",
-    fr: "Impossible d'envoyer un nouveau code. Connectez-vous de nouveau ou réinitialisez votre mot de passe si le problème persiste.",
+    en: "We couldn't send a new code. Enter the last code you received, log in again, or reset your password if the problem persists.",
+    fr: "Impossible d'envoyer un nouveau code. Entrez le dernier code reçu, connectez-vous de nouveau ou réinitialisez votre mot de passe si le problème persiste.",
   };
 }
 

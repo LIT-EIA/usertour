@@ -599,7 +599,8 @@ const translations = {
       unlockMenuItem: 'Déverrouiller le compte',
       lockStates: {
         SOFT: 'Verrouillé',
-        MFA_SOFT: 'Verrouillé (code de vérification)',
+        MFA_SOFT: 'Verrouillé (codes de vérification erronés)',
+        MFA_REQUEST: 'Verrouillé (trop de codes demandés)',
         HARD: 'Verrouillé : déverrouillage requis',
       },
       roles: {
