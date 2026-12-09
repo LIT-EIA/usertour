@@ -33,7 +33,7 @@ export const inviteTeamMember = gql`
   mutation inviteTeamMember(
     $projectId: String!
     $firstName: String!
-    $lastName: String
+    $lastName: String!
     $email: String!
     $role: Role!
   ) {

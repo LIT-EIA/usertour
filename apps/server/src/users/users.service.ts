@@ -22,8 +22,7 @@ export class UsersService {
     return this.prisma.user.update({
       data: {
         firstName: normalizeNamePart(firstName),
-        // Omitted lastName leaves it unchanged; an empty one clears it.
-        lastName: lastName === undefined ? undefined : normalizeNamePart(lastName),
+        lastName: normalizeNamePart(lastName),
         avatarUrl,
       },
       where: {

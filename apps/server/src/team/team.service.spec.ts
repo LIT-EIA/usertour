@@ -98,8 +98,8 @@ describe('TeamService.inviteTeamMember', () => {
   });
 });
 
-describe('TeamService.inviteTeamMember without a last name', () => {
-  it('stores an empty lastName and emails the inviter as just their email', async () => {
+describe('TeamService.inviteTeamMember with a nameless inviter', () => {
+  it('emails the inviter as just their email', async () => {
     const send = jest.fn().mockResolvedValue(undefined);
     const prisma = {
       user: {
@@ -127,10 +127,16 @@ describe('TeamService.inviteTeamMember without a last name', () => {
 
     await module
       .get(TeamService)
-      .inviteTeamMember('u1', 'cher@x.io', 'p1', { firstName: 'Cher' }, Role.ADMIN);
+      .inviteTeamMember(
+        'u1',
+        'cher@x.io',
+        'p1',
+        { firstName: 'Cher', lastName: 'Lee' },
+        Role.ADMIN,
+      );
 
     expect(prisma.invite.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ firstName: 'Cher', lastName: '' }),
+      data: expect.objectContaining({ firstName: 'Cher', lastName: 'Lee' }),
     });
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({

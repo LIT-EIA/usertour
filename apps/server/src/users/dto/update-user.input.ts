@@ -1,5 +1,5 @@
 import { Field, InputType } from '@nestjs/graphql';
-import { IsNotEmpty, IsOptional } from 'class-validator';
+import { IsNotEmpty } from 'class-validator';
 
 @InputType()
 export class UpdateUserInput {
@@ -7,9 +7,9 @@ export class UpdateUserInput {
   @IsNotEmpty()
   firstName: string;
 
-  @Field({ nullable: true })
-  @IsOptional()
-  lastName?: string;
+  @Field()
+  @IsNotEmpty()
+  lastName: string;
 
   @Field({ nullable: true })
   avatarUrl?: string;

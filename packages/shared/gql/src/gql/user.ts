@@ -29,7 +29,7 @@ export const getUserInfo = gql`
 `;
 
 export const updateUser = gql`
-  mutation updateUser($firstName: String!, $lastName: String, $avatarUrl: String) {
+  mutation updateUser($firstName: String!, $lastName: String!, $avatarUrl: String) {
     updateUser(data: { firstName: $firstName, lastName: $lastName, avatarUrl: $avatarUrl }) {
       id
     }

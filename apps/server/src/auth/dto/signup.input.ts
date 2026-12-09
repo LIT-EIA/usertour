@@ -1,5 +1,5 @@
 import { Field, InputType } from '@nestjs/graphql';
-import { IsNotEmpty, IsOptional, MinLength } from 'class-validator';
+import { IsNotEmpty, MinLength } from 'class-validator';
 
 @InputType()
 export class SignupInput {
@@ -16,9 +16,9 @@ export class SignupInput {
   @IsNotEmpty()
   firstName: string;
 
-  @Field(() => String, { nullable: true })
-  @IsOptional()
-  lastName?: string;
+  @Field(() => String, { nullable: false })
+  @IsNotEmpty()
+  lastName: string;
 
   @Field(() => String, { nullable: true })
   companyName?: string;

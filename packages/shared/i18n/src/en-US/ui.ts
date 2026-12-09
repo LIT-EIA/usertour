@@ -1353,8 +1353,9 @@ const translations = {
     appTitle: 'Usertour App',
     personName: {
       firstNameLabel: 'First name',
-      lastNameLabel: 'Last name (optional)',
+      lastNameLabel: 'Last name',
       firstNameRequired: 'Please enter a first name.',
+      lastNameRequired: 'Please enter a last name.',
       tooLong: 'Must be {{max}} characters or fewer.',
     },
     skipToContent: 'Skip to main content',

@@ -1393,8 +1393,9 @@ const translations = {
     appTitle: 'Usertour',
     personName: {
       firstNameLabel: 'Prénom',
-      lastNameLabel: 'Nom de famille (facultatif)',
+      lastNameLabel: 'Nom de famille',
       firstNameRequired: 'Veuillez entrer un prénom.',
+      lastNameRequired: 'Veuillez entrer un nom de famille.',
       tooLong: 'Doit contenir au plus {{max}} caractères.',
     },
     skipToContent: 'Passer au contenu principal',

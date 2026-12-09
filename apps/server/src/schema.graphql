@@ -632,7 +632,7 @@ type Invite {
 input InviteTeamMemberInput {
   email: String!
   firstName: String!
-  lastName: String
+  lastName: String!
   projectId: String!
   role: Role!
 }
@@ -980,7 +980,7 @@ input SignupInput {
   companyName: String
   firstName: String!
   isInvite: Boolean!
-  lastName: String
+  lastName: String!
   password: String!
 }
 
@@ -1166,7 +1166,7 @@ input UpdateThemeInput {
 input UpdateUserInput {
   avatarUrl: String
   firstName: String!
-  lastName: String
+  lastName: String!
 }
 
 type User {

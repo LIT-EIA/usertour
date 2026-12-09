@@ -64,7 +64,7 @@ export const signUp = gql`
     $code: String!
     $password: String!
     $firstName: String!
-    $lastName: String
+    $lastName: String!
     $isInvite: Boolean!
     $companyName: String
   ) {
