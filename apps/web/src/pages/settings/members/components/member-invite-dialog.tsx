@@ -134,6 +134,8 @@ export const MemberInviteDialog = ({ onClose, isOpen }: InviteDialogProps) => {
       );
       if (!success) {
         showError(t('settings.team.invite.failure'));
+      } else {
+        toast({ variant: 'success', title: t('settings.team.invite.success') });
       }
       onClose();
     } catch (error) {

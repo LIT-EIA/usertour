@@ -617,6 +617,7 @@ const translations = {
         roleLabel: 'Rôle',
         rolePlaceholder: 'Sélectionner un rôle',
         submit: "Envoyer l'invitation",
+        success: 'Envoyée avec succès.',
         failure: "Échec de l'envoi de l'invitation.",
         limitTitle: "Nombre maximal de membres d'équipe atteint",
         limitDescriptionPrefix:
