@@ -20,6 +20,7 @@ describe('AccountLockService MFA code email', () => {
   };
   const prisma = {
     user: { findUnique: jest.fn() },
+    userOnProject: { findFirst: jest.fn() },
     $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
   };
   const config: Record<string, unknown> = {
@@ -46,6 +47,7 @@ describe('AccountLockService MFA code email', () => {
     jest.clearAllMocks();
     jest.useFakeTimers({ now: new Date('2026-12-07T18:00:00Z') });
     prisma.user.findUnique.mockResolvedValue(lockedUser('Ann'));
+    prisma.userOnProject.findFirst.mockResolvedValue({ projectId: 'p1' });
     tx.user.updateMany.mockResolvedValue({ count: 1 });
     send.mockResolvedValue(undefined);
 
@@ -77,6 +79,7 @@ describe('AccountLockService MFA code email', () => {
       dateFR: '7 décembre 2026',
       dateEN: 'December 7, 2026',
       verificationCode: expect.stringMatching(/^\d{6}$/),
+      resetPasswordUrl: '/project/p1/settings/account',
     });
     // Never the last name.
     expect(JSON.stringify(personalisation)).not.toContain('Smith');

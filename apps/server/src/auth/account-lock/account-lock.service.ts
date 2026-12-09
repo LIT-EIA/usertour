@@ -258,9 +258,27 @@ export class AccountLockService {
         ...namePersonalisation(user),
         ...formatEmailDates(issuedAt),
         verificationCode: code,
+        resetPasswordUrl: await this.accountSettingsPath(user.id),
       },
     });
     this.logger.log(`MFA code sent to user ${user.id}`);
+  }
+
+  /**
+   * Path of the account settings page (where the password is changed) in the user's active
+   * project, else their oldest one. The template prepends the hardcoded domain.
+   */
+  private async accountSettingsPath(userId: string): Promise<string> {
+    const membership = await this.prisma.userOnProject.findFirst({
+      where: { userId, projectId: { not: null } },
+      orderBy: [{ actived: 'desc' }, { createdAt: 'asc' }],
+      select: { projectId: true },
+    });
+    if (!membership) {
+      this.logger.warn(`User ${userId} has no project; MFA email links to the app root`);
+      return '/';
+    }
+    return `/project/${membership.projectId}/settings/account`;
   }
 
   private logNotices(user: LockedUser, notices: LockNotice[], event: LockEvent): void {

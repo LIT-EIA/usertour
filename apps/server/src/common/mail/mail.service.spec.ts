@@ -14,7 +14,7 @@ const API_URL = 'https://mail.example.test/v2/notifications/email';
 const API_KEY = 'test-api-key';
 const RESET_PERSONALISATION = {
   firstName: 'Ann',
-  url: 'https://app/auth/password-reset/abc',
+  url: '/auth/password-reset/abc',
 };
 
 const baseConfig: Record<string, unknown> = {
@@ -68,7 +68,7 @@ describe('MailService', () => {
     const email = {
       to: 'a@example.com',
       template: 'verifyEmail' as const,
-      personalisation: { url: 'https://app/auth/registration/secret-code' },
+      personalisation: { url: '/auth/registration/secret-code' },
     };
 
     it('logs recipient and personalisation when MAIL_SERVICE_PRINT_ENABLED is on', async () => {

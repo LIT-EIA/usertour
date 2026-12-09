@@ -5,11 +5,9 @@ export type PersonNameFields = {
 
 /** Placeholders each provider template must declare, by template name. */
 export interface MailPersonalisationMap {
-  /** Sign-up email verification. */
   verifyEmail: {
     url: string;
   };
-  /** Password reset link. */
   resetPassword: PersonNameFields & {
     url: string;
   };
@@ -27,6 +25,7 @@ export interface MailPersonalisationMap {
     /** English, e.g. "December 7, 2026". */
     dateEN: string;
     verificationCode: string;
+    resetPasswordUrl: string;
   };
 }
 

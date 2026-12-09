@@ -633,20 +633,20 @@ export class AuthService {
   }
 
   async sendMagicLinkEmail(code: string, email: string): Promise<void> {
-    const url = `${this.configService.get('app.homepageUrl')}/auth/registration/${code}`;
+    // The provider template hardcodes the domain and appends ((url)).
     await this.mailService.send({
       to: email,
       template: 'verifyEmail',
-      personalisation: { url },
+      personalisation: { url: `/auth/registration/${code}` },
     });
   }
 
   async sendResetPasswordEmail(id: string, email: string, user: PersonName): Promise<void> {
-    const url = `${this.configService.get('app.homepageUrl')}/auth/password-reset/${id}`;
+    // The provider template hardcodes the domain and appends ((url)).
     await this.mailService.send({
       to: email,
       template: 'resetPassword',
-      personalisation: { ...namePersonalisation(user), url },
+      personalisation: { ...namePersonalisation(user), url: `/auth/password-reset/${id}` },
     });
   }
 
