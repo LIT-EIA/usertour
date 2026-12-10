@@ -11,6 +11,7 @@ import { SignupInput } from './dto/signup.input';
 import { Common } from './models/common.model';
 import { CookieOptions, Response } from 'express';
 import { TokenData } from './dto/auth.dto';
+import type { JwtDto } from './dto/jwt.dto';
 import { PasswordService } from './password.service';
 import {
   ACCESS_TOKEN_COOKIE,
@@ -162,7 +163,10 @@ export class AuthService {
       .clearCookie(REFRESH_TOKEN_COOKIE, clearOptions);
   }
 
-  private async generateRefreshToken(userId: string): Promise<string> {
+  /** Create a session: a refresh token whose `jti` is the session id (`sid`) of its access tokens. */
+  private async generateRefreshToken(
+    userId: string,
+  ): Promise<{ refreshToken: string; jti: string }> {
     const jti = randomBytes(32).toString('hex');
 
     // Create a standard JWT refresh token
@@ -188,7 +192,7 @@ export class AuthService {
       },
     });
 
-    return refreshToken;
+    return { refreshToken, jti };
   }
 
   async refreshAccessToken(refreshToken: string) {
@@ -221,14 +225,13 @@ export class AuthService {
   }
 
   async login(userId: string): Promise<TokenData> {
-    const payload = { userId };
+    const { refreshToken, jti } = await this.generateRefreshToken(userId);
+    // `sid` ties the access token to its session, so revoking the session ends it at once.
+    const payload: Pick<JwtDto, 'userId' | 'sid'> = { userId, sid: jti };
     const accessToken = this.jwtService.sign(payload, {
       secret: this.configService.get('auth.jwt.secret'),
       expiresIn: this.configService.get('auth.jwt.expiresIn'),
     });
-
-    // Generate refresh token
-    const refreshToken = await this.generateRefreshToken(userId);
 
     return {
       uid: userId,
@@ -249,24 +252,39 @@ export class AuthService {
    * If the current token is missing, invalid or someone else's, all of them are revoked.
    */
   async revokeOtherRefreshTokens(userId: string, currentRefreshToken?: string): Promise<void> {
-    let keepJti: string | undefined;
-    if (currentRefreshToken) {
-      try {
-        const payload = this.jwtService.verify(currentRefreshToken, {
-          secret: this.configService.get('auth.jwt.refreshSecret'),
-        });
-        if (payload.userId === userId && payload.tokenType === 'refresh') {
-          keepJti = payload.jti;
-        }
-      } catch (_) {
-        // Invalid or expired: nothing to keep.
-      }
-    }
-
+    const keepJti = this.sessionIdOf(userId, currentRefreshToken);
     await this.prisma.refreshToken.updateMany({
       where: { userId, revoked: false, ...(keepJti ? { jti: { not: keepJti } } : {}) },
       data: { revoked: true },
     });
+  }
+
+  /**
+   * Log out one browser: revoke the session of `refreshToken`. If the token is missing, invalid
+   * or someone else's, every session of the user is revoked instead.
+   */
+  async revokeSession(userId: string, refreshToken?: string): Promise<void> {
+    const jti = this.sessionIdOf(userId, refreshToken);
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, revoked: false, ...(jti ? { jti } : {}) },
+      data: { revoked: true },
+    });
+  }
+
+  /** `jti` of a valid refresh token of `userId`, or undefined. */
+  private sessionIdOf(userId: string, refreshToken?: string): string | undefined {
+    if (!refreshToken) {
+      return undefined;
+    }
+    try {
+      const payload = this.jwtService.verify(refreshToken, {
+        secret: this.configService.get('auth.jwt.refreshSecret'),
+      });
+      return payload.userId === userId && payload.tokenType === 'refresh' ? payload.jti : undefined;
+    } catch (_) {
+      // Invalid or expired.
+      return undefined;
+    }
   }
 
   async createMagicLink(email: string) {
@@ -623,8 +641,27 @@ export class AuthService {
     return { success: true };
   }
 
-  async validateUser(userId: string): Promise<User> {
-    return await this.prisma.user.findUnique({ where: { id: userId } });
+  /**
+   * User of an access token, or null when its session was revoked (logout, password change or
+   * reset) or expired. Tokens without `sid` predate session binding and are refused.
+   */
+  async validateAccessToken({ userId, sid }: Pick<JwtDto, 'userId' | 'sid'>): Promise<User | null> {
+    if (!sid) {
+      return null;
+    }
+    const session = await this.prisma.refreshToken.findUnique({
+      where: { jti: sid },
+      include: { user: true },
+    });
+    if (
+      !session ||
+      session.revoked ||
+      session.userId !== userId ||
+      session.expiresAt.getTime() <= Date.now()
+    ) {
+      return null;
+    }
+    return session.user;
   }
 
   async getUserFromToken(token: string): Promise<User> {

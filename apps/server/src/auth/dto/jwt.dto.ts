@@ -1,6 +1,11 @@
 export interface JwtDto {
   userId: string;
   /**
+   * Session id: `jti` of the refresh token issued with this access token. The request is refused
+   * once that refresh token is revoked or expired.
+   */
+  sid?: string;
+  /**
    * Issued at
    */
   iat: number;

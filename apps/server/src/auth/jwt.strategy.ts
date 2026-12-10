@@ -30,7 +30,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (payload.tokenType) {
       return null;
     }
-    return await this.authService.validateUser(payload.userId);
+    return await this.authService.validateAccessToken(payload);
   }
 
   private extractTokenFromRequest(request: Request): string | undefined {

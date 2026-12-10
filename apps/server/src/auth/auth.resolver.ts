@@ -16,7 +16,7 @@ import { Register } from './models/register.model';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
-import { MFA_TRUST_COOKIE } from '@/utils/cookie';
+import { MFA_TRUST_COOKIE, REFRESH_TOKEN_COOKIE } from '@/utils/cookie';
 import { UserEntity } from '@/common/decorators/user.decorator';
 import type { TokenData } from './dto/auth.dto';
 
@@ -128,9 +128,10 @@ export class AuthResolver {
   }
 
   @Mutation(() => Boolean)
-  async logout(@UserEntity() user: User, @Context() context: { res: Response }) {
+  async logout(@UserEntity() user: User, @Context() context: { req: Request; res: Response }) {
     this.logger.log(`Logging out user: ${user.id}`);
-    await this.auth.revokeAllRefreshTokens(user.id);
+    // Only this browser: other sessions stay open.
+    await this.auth.revokeSession(user.id, context.req.cookies?.[REFRESH_TOKEN_COOKIE]);
     this.auth.clearAuthCookie(context.res);
     this.logger.log(`Successfully logged out user: ${user.id}`);
     return true;
