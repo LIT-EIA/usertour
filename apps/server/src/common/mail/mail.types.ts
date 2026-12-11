@@ -5,11 +5,9 @@ export type PersonNameFields = {
 
 /** Placeholders each provider template must declare, by template name. */
 export interface MailPersonalisationMap {
-  /** Sign-up email verification. */
   verifyEmail: {
     url: string;
   };
-  /** Password reset link. */
   resetPassword: PersonNameFields & {
     url: string;
   };
@@ -19,6 +17,15 @@ export interface MailPersonalisationMap {
     inviterName: string;
     teamName: string;
     url: string;
+  };
+  /** One-time login code (MFA). Both are the date the code was issued (no time). */
+  mfaCode: PersonNameFields & {
+    /** French, e.g. "7 décembre 2026". */
+    dateFR: string;
+    /** English, e.g. "December 7, 2026". */
+    dateEN: string;
+    verificationCode: string;
+    resetPasswordUrl: string;
   };
 }
 

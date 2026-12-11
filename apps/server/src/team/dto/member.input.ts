@@ -1,5 +1,5 @@
 import { Field, InputType } from '@nestjs/graphql';
-import { IsEmail, IsNotEmpty, IsOptional } from 'class-validator';
+import { IsEmail, IsNotEmpty } from 'class-validator';
 import { Role } from '@prisma/client';
 import { registerEnumType } from '@nestjs/graphql';
 
@@ -18,9 +18,9 @@ export class InviteTeamMemberInput {
   @IsNotEmpty()
   firstName: string;
 
-  @Field(() => String, { nullable: true })
-  @IsOptional()
-  lastName?: string;
+  @Field(() => String, { nullable: false })
+  @IsNotEmpty()
+  lastName: string;
 
   @Field(() => Role, { nullable: false })
   @IsNotEmpty()
@@ -77,4 +77,15 @@ export class ActiveUserProjectInput {
   @Field(() => String, { nullable: false })
   @IsNotEmpty()
   projectId: string;
+}
+
+@InputType()
+export class UnlockTeamMemberInput {
+  @Field(() => String, { nullable: false })
+  @IsNotEmpty()
+  projectId: string;
+
+  @Field(() => String, { nullable: false })
+  @IsNotEmpty()
+  userId: string;
 }

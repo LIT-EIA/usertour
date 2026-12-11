@@ -36,6 +36,27 @@ Table User {
   accounts Account [not null]
   refreshTokens RefreshToken [not null]
   invites Invite [not null]
+  failedLoginCount Int [not null, default: 0, note: 'Account lockout and email-code MFA state']
+  passwordResetCount Int [not null, default: 0]
+  failedMfaCount Int [not null, default: 0]
+  mfaCodeSentCount Int [not null, default: 0]
+  lockState LockState [not null, default: 'NONE']
+  lockedAt DateTime
+  mfaCodeHash String [note: 'HMAC-SHA256 of the current MFA code; the plain code is never stored']
+  mfaCodeExpiresAt DateTime
+  mfaTrustedDevices MfaTrustedDevice [not null]
+}
+
+Table MfaTrustedDevice {
+  id String [pk]
+  user User [not null]
+  userId String [not null]
+  tokenHash String [unique, not null, note: 'SHA-256 of the random token stored in the browser cookie; the token itself is never stored']
+  expiresAt DateTime [not null]
+  createdAt DateTime [default: `now()`, not null]
+
+  Note: 'Browser where the user chose "Remember this device" after a valid MFA code: no code is asked
+there until expiresAt. Deleted on password change or reset and on unlock.'
 }
 
 Table Register {
@@ -625,6 +646,14 @@ Table IntegrationLog {
   data Json [note: 'data of integration log']
 }
 
+Enum LockState {
+  NONE
+  SOFT
+  MFA_SOFT
+  MFA_REQUEST
+  HARD
+}
+
 Enum Role {
   ADMIN
   VIEWER
@@ -633,6 +662,8 @@ Enum Role {
 }
 
 Ref: Account.userId > User.id
+
+Ref: MfaTrustedDevice.userId > User.id [delete: Cascade]
 
 Ref: Invite.userId > User.id
 

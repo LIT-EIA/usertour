@@ -50,6 +50,7 @@ const config: Config = {
       verifyEmail: process.env.MAIL_SERVICE_TEMPLATE_VERIFY_EMAIL || '',
       resetPassword: process.env.MAIL_SERVICE_TEMPLATE_RESET_PASSWORD || '',
       teamInvite: process.env.MAIL_SERVICE_TEMPLATE_TEAM_INVITE || '',
+      mfaCode: process.env.MAIL_SERVICE_TEMPLATE_MFA_CODE || '',
     },
   },
   redis: {
@@ -90,7 +91,6 @@ const config: Config = {
       domain: process.env.USERTOUR_COOKIE_DOMAIN,
     },
     email: {
-      sender: process.env.EMAIL_SENDER || 'UserTour <support@usertour.io>',
       resendApiKey: process.env.RESEND_API_KEY || 'test',
     },
     jwt: {
@@ -98,6 +98,10 @@ const config: Config = {
       refreshSecret: jwtRefreshSecret,
       expiresIn: process.env.JWT_EXPIRATION_TIME || '1h',
       refreshExpiresIn: process.env.JWT_REFRESH_EXPIRATION_TIME || '7d',
+    },
+    mfa: {
+      enabled: process.env.MFA_ENABLED === 'true',
+      codeSecret: process.env.MFA_CODE_SECRET || '',
     },
     // Third-party (OAuth) sign-in is removed. In invite-only mode (the default) accounts can
     // only be created from a valid team invite; set AUTH_INVITE_ONLY=false to re-open

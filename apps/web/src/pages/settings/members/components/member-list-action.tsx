@@ -11,14 +11,15 @@ import { Delete2Icon, EditIcon } from '@usertour-packages/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TeamMember } from '@usertour/types';
-import { TeamMemberRole } from '@usertour/types';
+import { TeamMemberLockState, TeamMemberRole } from '@usertour/types';
 import { CancelInviteDialog } from './member-cancel-dialog';
 import { useAppContext } from '@/contexts/app-context';
 import { useMemberContext } from '@/contexts/member-context';
 import { MemberChangeRoleDialog } from './member-change-role-dialog';
 import { MemberRemoveDialog } from './member-remove-dialog';
 import { TransferOwnerDialog } from './member-transfer-owner-dialog';
-import { ArrowLeftRightIcon } from 'lucide-react';
+import { MemberUnlockDialog } from './member-unlock-dialog';
+import { ArrowLeftRightIcon, LockOpenIcon } from 'lucide-react';
 
 type MemberListActionProps = {
   data: TeamMember;
@@ -33,6 +34,8 @@ export const MemberListAction = (props: MemberListActionProps) => {
   const [openChangeRoleDialog, setOpenChangeRoleDialog] = useState(false);
   const [openRemoveDialog, setOpenRemoveDialog] = useState(false);
   const [openTransferOwnerDialog, setOpenTransferOwnerDialog] = useState(false);
+  const [openUnlockDialog, setOpenUnlockDialog] = useState(false);
+  const isLocked = !!data.lockState && data.lockState !== TeamMemberLockState.NONE;
 
   return (
     <>
@@ -59,6 +62,15 @@ export const MemberListAction = (props: MemberListActionProps) => {
           )}
           {!data.isInvite && (
             <>
+              {isLocked && (
+                <DropdownMenuItem
+                  className="cursor-pointer"
+                  onClick={() => setOpenUnlockDialog(true)}
+                >
+                  <LockOpenIcon className="w-6" width={16} height={16} aria-hidden="true" />
+                  {t('settings.team.unlockMenuItem')}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 className="cursor-pointer"
                 disabled={data.role === TeamMemberRole.OWNER}
@@ -122,6 +134,18 @@ export const MemberListAction = (props: MemberListActionProps) => {
         }}
         onCancel={() => {
           setOpenRemoveDialog(false);
+        }}
+      />
+      <MemberUnlockDialog
+        projectId={project?.id as string}
+        isOpen={openUnlockDialog}
+        data={data}
+        onSuccess={() => {
+          setOpenUnlockDialog(false);
+          refetch();
+        }}
+        onCancel={() => {
+          setOpenUnlockDialog(false);
         }}
       />
       <TransferOwnerDialog

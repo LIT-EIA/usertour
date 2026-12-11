@@ -9,6 +9,7 @@ import type { MailPersonalisationMap } from '@/common/mail/mail.types';
 import { formatFullName, normalizeNamePart } from '@/utils/person-name';
 import type { PersonName } from '@/utils/person-name';
 import type { InviteTeamMemberInput } from './dto/member.input';
+import { AccountLockService } from '@/auth/account-lock/account-lock.service';
 
 @Injectable()
 export class TeamService {
@@ -16,15 +17,34 @@ export class TeamService {
   constructor(
     private prisma: PrismaService,
     private configService: ConfigService,
+    private accountLockService: AccountLockService,
     private mailService: MailService,
   ) {}
 
   async getTeamMembers(projectId: string) {
-    return await this.prisma.userOnProject.findMany({
+    const members = await this.prisma.userOnProject.findMany({
       where: { projectId },
       include: { user: true },
       orderBy: { createdAt: 'desc' },
     });
+    // Only Owners can list members, so exposing the lock state here is safe.
+    return members.map((member) => ({ ...member, userLockState: member.user?.lockState }));
+  }
+
+  /**
+   * Unlock a member (rule 7): clears every lockout counter and lock, including a hard-lock.
+   * The caller must be an Owner of `projectId` (checked by TeamGuard) and the user a member.
+   */
+  async unlockTeamMember(actorId: string, userId: string, projectId: string) {
+    const userOnProject = await this.prisma.userOnProject.findFirst({
+      where: { userId, projectId },
+    });
+    if (!userOnProject) {
+      throw new ParamsError();
+    }
+
+    await this.accountLockService.apply(userId, { type: 'ADMIN_UNLOCK' });
+    this.logger.log(`User ${userId} unlocked by Owner ${actorId} of project ${projectId}`);
   }
 
   async getInvites(projectId: string) {
@@ -197,7 +217,6 @@ export class TeamService {
     teamName,
   }: Pick<Invite, 'code' | 'email' | 'firstName'> &
     Pick<MailPersonalisationMap['teamInvite'], 'inviterName' | 'teamName'>): Promise<void> {
-    const url = `${this.configService.get('app.homepageUrl')}/auth/invite/${code}`;
     await this.mailService.send({
       to: email,
       template: 'teamInvite',
@@ -205,7 +224,7 @@ export class TeamService {
         firstName,
         inviterName,
         teamName,
-        url,
+        url: `/auth/invite/${code}`,
       },
     });
   }

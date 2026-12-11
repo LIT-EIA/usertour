@@ -6,11 +6,11 @@ import { z } from 'zod';
 import type { TFunction } from 'i18next';
 import type { Control, FieldValues, Path } from 'react-hook-form';
 
-/** UI limit per name part; the API only requires a non-empty first name. */
+/** UI limit per name part; the API only requires both parts to be non-empty. */
 const NAME_PART_MAX_LENGTH = 50;
 
 /**
- * Zod schema for a person's name as separate parts: first name required, last name optional.
+ * Zod schema for a person's name as separate parts: first and last name both required.
  * Merge it into a form schema with `.merge()` / `.extend()`.
  */
 export const createPersonNameSchema = (t: TFunction) => {
@@ -21,7 +21,11 @@ export const createPersonNameSchema = (t: TFunction) => {
       .trim()
       .min(1, t('common.personName.firstNameRequired'))
       .max(NAME_PART_MAX_LENGTH, tooLong),
-    lastName: z.string().trim().max(NAME_PART_MAX_LENGTH, tooLong).optional(),
+    lastName: z
+      .string({ required_error: t('common.personName.lastNameRequired') })
+      .trim()
+      .min(1, t('common.personName.lastNameRequired'))
+      .max(NAME_PART_MAX_LENGTH, tooLong),
   });
 };
 
@@ -74,7 +78,6 @@ export const PersonNameFields = <T extends FieldValues & PersonNameFormValues>({
                 placeholder={lastNamePlaceholder}
                 autoComplete={isOwnName ? 'family-name' : 'off'}
                 {...field}
-                value={field.value ?? ''}
               />
             </FormControl>
             <FormMessage />

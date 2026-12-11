@@ -42,7 +42,7 @@ export const AccountProfileForm = () => {
       await updateMutation({
         variables: {
           firstName: data.firstName,
-          lastName: data.lastName ?? '',
+          lastName: data.lastName,
           avatarUrl: '',
         },
       });

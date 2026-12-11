@@ -169,9 +169,39 @@ export class InviteOnlyError extends BaseError {
   };
 }
 
+/**
+ * Generic login failure: unknown email, wrong password or locked account all look the same to
+ * an unauthenticated caller. The real reason is only in the server logs.
+ */
+export class InvalidCredentialsError extends BaseError {
+  code = 'E0023';
+  messageDict = {
+    en: 'Email or password is incorrect. If you keep having trouble, reset your password.',
+    fr: 'Courriel ou mot de passe incorrect. Si le problème persiste, réinitialisez votre mot de passe.',
+  };
+}
+
+/** Generic MFA code failure: wrong, expired, already used, or account locked. */
+export class InvalidMfaCodeError extends BaseError {
+  code = 'E0021';
+  messageDict = {
+    en: 'This code is invalid or has expired. Request a new code or log in again.',
+    fr: 'Ce code est invalide ou a expiré. Demandez un nouveau code ou connectez-vous de nouveau.',
+  };
+}
+
+/** A new MFA code can't be sent (request lock, other lock or expired challenge). */
+export class MfaCodeNotSentError extends BaseError {
+  code = 'E0022';
+  messageDict = {
+    en: "We couldn't send a new code. Enter the last code you received, log in again, or reset your password if the problem persists.",
+    fr: "Impossible d'envoyer un nouveau code. Entrez le dernier code reçu, connectez-vous de nouveau ou réinitialisez votre mot de passe si le problème persiste.",
+  };
+}
+
 /** Mail service enabled but missing URL, API key or template ID. */
 export class MailServiceConfigError extends BaseError {
-  code = 'E0021';
+  code = 'E0024';
   messageDict = {
     en: 'Email delivery is not configured correctly. Please contact your administrator.',
     fr: "L'envoi de courriels n'est pas configuré correctement. Veuillez contacter votre administrateur.",
@@ -180,7 +210,7 @@ export class MailServiceConfigError extends BaseError {
 
 /** Mail provider rejected the request or was unreachable. */
 export class MailSendError extends BaseError {
-  code = 'E0022';
+  code = 'E0025';
   messageDict = {
     en: 'The email could not be sent. Please try again later.',
     fr: "Le courriel n'a pas pu être envoyé. Veuillez réessayer plus tard.",
@@ -188,7 +218,7 @@ export class MailSendError extends BaseError {
 }
 
 export class PasswordBreachedError extends BaseError {
-  code = 'E0023';
+  code = 'E0026';
   messageDict = {
     en: 'This password is too common or has appeared in known data breaches. Please choose a different password.',
     fr: 'Ce mot de passe est trop courant ou a été compromis lors de violations de données connues. Veuillez choisir un autre mot de passe.',
@@ -370,9 +400,12 @@ const errorMap = {
   E0018: LicenseProjectMismatchError,
   E0019: LicenseDecodeError,
   E0020: InviteOnlyError,
-  E0021: MailServiceConfigError,
-  E0022: MailSendError,
-  E0023: PasswordBreachedError,
+  E0021: InvalidMfaCodeError,
+  E0022: MfaCodeNotSentError,
+  E0023: InvalidCredentialsError,
+  E0024: MailServiceConfigError,
+  E0025: MailSendError,
+  E0026: PasswordBreachedError,
   E1000: InvalidApiKeyError,
   E1001: UserNotFoundError,
   E1002: CompanyNotFoundError,

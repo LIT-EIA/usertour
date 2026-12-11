@@ -64,7 +64,6 @@ export interface Config {
       domain: string;
     };
     email: {
-      sender: string;
       resendApiKey: string;
     };
     jwt: {
@@ -72,6 +71,10 @@ export interface Config {
       refreshSecret: string;
       expiresIn: string;
       refreshExpiresIn: string;
+    };
+    mfa: {
+      enabled: boolean;
+      codeSecret: string;
     };
     inviteOnly: boolean;
   };

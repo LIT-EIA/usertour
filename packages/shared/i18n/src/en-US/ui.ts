@@ -586,6 +586,13 @@ const translations = {
       changeRoleMenuItem: 'Change role',
       transferOwnerMenuItem: 'Transfer ownership',
       removeMenuItem: 'Remove member',
+      unlockMenuItem: 'Unlock account',
+      lockStates: {
+        SOFT: 'Locked',
+        MFA_SOFT: 'Locked (wrong verification codes)',
+        MFA_REQUEST: 'Locked (too many codes requested)',
+        HARD: 'Locked: needs unlock',
+      },
       roles: {
         admin: 'Admin',
         viewer: 'Viewer',
@@ -600,6 +607,7 @@ const translations = {
         roleLabel: 'Role',
         rolePlaceholder: 'Select a role',
         submit: 'Send invite',
+        success: 'Sent successfully.',
         failure: 'Failed to send invite.',
         limitTitle: 'Maximum team members reached',
         limitDescriptionPrefix:
@@ -630,6 +638,15 @@ const translations = {
         cancelButton: 'Cancel',
         confirmButton: 'Remove member',
         failure: 'Failed to remove member.',
+      },
+      unlock: {
+        title: 'Unlock account',
+        description:
+          'Unlock <strong>{{email}}</strong>? This clears every failed login, verification code and password reset attempt, so they can log in again.',
+        cancelButton: 'Cancel',
+        confirmButton: 'Unlock account',
+        success: 'Account unlocked.',
+        failure: 'Failed to unlock the account.',
       },
       transferOwner: {
         title: 'Transfer account ownership',
@@ -1169,7 +1186,7 @@ const translations = {
     errors: {
       invalidEmail: 'Please enter a valid email.',
       passwordRequired: 'Please input your password.',
-      passwordTooShort: 'Password must be at least 8 characters.',
+      passwordTooShort: 'Password must be at least 12 characters.',
       confirmPasswordRequired: 'Please confirm your password.',
       repeatPasswordRequired: 'Please input your password again.',
       passwordsDoNotMatch: 'Passwords do not match.',
@@ -1201,6 +1218,19 @@ const translations = {
       forgotPassword: 'Forgot your password?',
       noAccountPrompt: 'No account yet?',
       signUpCta: 'Sign up for a free trial',
+    },
+    mfa: {
+      title: 'Check your email',
+      description:
+        'We sent a 6-digit code to your email address. Enter it to finish logging in. The code is valid for 15 minutes.',
+      codeLabel: 'Verification code',
+      codePlaceholder: 'Enter the 6-digit code',
+      codeInvalid: 'Enter the 6-digit code from the email.',
+      rememberDevice: "Don't ask for a code on this device for 30 days",
+      submitButton: 'Verify and log in',
+      resendButton: 'Resend code',
+      resendSuccess: 'A new code is on its way. Earlier codes no longer work.',
+      backToSignIn: 'Back to log in',
     },
     magicLink: {
       title: 'Get ready for the fun to begin!',
@@ -1324,8 +1354,9 @@ const translations = {
     appTitle: 'Usertour App',
     personName: {
       firstNameLabel: 'First name',
-      lastNameLabel: 'Last name (optional)',
+      lastNameLabel: 'Last name',
       firstNameRequired: 'Please enter a first name.',
+      lastNameRequired: 'Please enter a last name.',
       tooLong: 'Must be {{max}} characters or fewer.',
     },
     skipToContent: 'Skip to main content',

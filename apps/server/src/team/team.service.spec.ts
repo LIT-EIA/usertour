@@ -4,6 +4,7 @@ import { Role } from '@prisma/client';
 import { PrismaService } from 'nestjs-prisma';
 
 import { MailSendError } from '@/common/errors';
+import { AccountLockService } from '@/auth/account-lock/account-lock.service';
 import { MailService } from '@/common/mail/mail.service';
 
 import { TeamService } from './team.service';
@@ -19,7 +20,6 @@ describe('TeamService.inviteTeamMember', () => {
     invite: { create: jest.fn(), update: jest.fn() },
   };
   const config: Record<string, unknown> = {
-    'app.homepageUrl': 'https://app.example.test',
     'globalConfig.isSelfHostedMode': true,
   };
 
@@ -44,6 +44,7 @@ describe('TeamService.inviteTeamMember', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: MailService, useValue: { send } },
         { provide: ConfigService, useValue: { get: (key: string) => config[key] } },
+        { provide: AccountLockService, useValue: { apply: jest.fn() } },
       ],
     }).compile();
 
@@ -72,7 +73,7 @@ describe('TeamService.inviteTeamMember', () => {
         firstName: 'Ann',
         inviterName: 'Bob Sender (bob@x.io)',
         teamName: 'Acme',
-        url: 'https://app.example.test/auth/invite/invite-code',
+        url: '/auth/invite/invite-code',
       },
     });
   });
@@ -96,8 +97,8 @@ describe('TeamService.inviteTeamMember', () => {
   });
 });
 
-describe('TeamService.inviteTeamMember without a last name', () => {
-  it('stores an empty lastName and emails the inviter as just their email', async () => {
+describe('TeamService.inviteTeamMember with a nameless inviter', () => {
+  it('emails the inviter as just their email', async () => {
     const send = jest.fn().mockResolvedValue(undefined);
     const prisma = {
       user: {
@@ -119,15 +120,22 @@ describe('TeamService.inviteTeamMember without a last name', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: MailService, useValue: { send } },
         { provide: ConfigService, useValue: { get: () => true } },
+        { provide: AccountLockService, useValue: { apply: jest.fn() } },
       ],
     }).compile();
 
     await module
       .get(TeamService)
-      .inviteTeamMember('u1', 'cher@x.io', 'p1', { firstName: 'Cher' }, Role.ADMIN);
+      .inviteTeamMember(
+        'u1',
+        'cher@x.io',
+        'p1',
+        { firstName: 'Cher', lastName: 'Lee' },
+        Role.ADMIN,
+      );
 
     expect(prisma.invite.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ firstName: 'Cher', lastName: '' }),
+      data: expect.objectContaining({ firstName: 'Cher', lastName: 'Lee' }),
     });
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
