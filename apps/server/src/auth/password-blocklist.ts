@@ -44,5 +44,5 @@ function loadBlocklist(): Set<string> {
 }
 
 export function isBlockedPassword(password: string): boolean {
-  return loadBlocklist().has(password.trim().toLowerCase());
+  return loadBlocklist().has(password.trim());
 }
