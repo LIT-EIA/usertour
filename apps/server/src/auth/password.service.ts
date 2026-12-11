@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import * as argon2 from 'argon2';
+import { PasswordBreachedError } from '@/common/errors';
+import { isBlockedPassword } from './password-blocklist';
 
 @Injectable()
 export class PasswordService {
@@ -17,5 +19,11 @@ export class PasswordService {
 
   hashPassword(password: string): Promise<string> {
     return argon2.hash(password);
+  }
+
+  validateNewPassword(password: string): void {
+    if (isBlockedPassword(password)) {
+      throw new PasswordBreachedError();
+    }
   }
 }

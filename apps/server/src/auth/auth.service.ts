@@ -288,6 +288,7 @@ export class AuthService {
 
     // Validate verification code
     const { email, projectId, role } = await this.validateSignupCode(code, isInvite);
+    this.passwordService.validateNewPassword(password);
 
     // Hash password
     const hashedPassword = await this.passwordService.hashPassword(password);
@@ -407,6 +408,7 @@ export class AuthService {
     if (!user) {
       throw new AccountNotFoundError();
     }
+    this.passwordService.validateNewPassword(password);
 
     try {
       const hashedPassword = await this.passwordService.hashPassword(password);

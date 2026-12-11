@@ -187,6 +187,14 @@ export class MailSendError extends BaseError {
   };
 }
 
+export class PasswordBreachedError extends BaseError {
+  code = 'E0023';
+  messageDict = {
+    en: 'This password is too common or has appeared in known data breaches. Please choose a different password.',
+    fr: 'Ce mot de passe est trop courant ou a été compromis lors de violations de données connues. Veuillez choisir un autre mot de passe.',
+  };
+}
+
 export abstract class OpenAPIError extends BaseError {
   statusCode: HttpStatus;
 }
@@ -364,6 +372,7 @@ const errorMap = {
   E0020: InviteOnlyError,
   E0021: MailServiceConfigError,
   E0022: MailSendError,
+  E0023: PasswordBreachedError,
   E1000: InvalidApiKeyError,
   E1001: UserNotFoundError,
   E1002: CompanyNotFoundError,
