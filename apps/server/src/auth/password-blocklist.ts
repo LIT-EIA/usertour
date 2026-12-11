@@ -25,9 +25,7 @@ function loadBlocklist(): Set<string> {
     const data = JSON.parse(readFileSync(filePath, 'utf8'));
 
     blocklist = new Set(
-      (Array.isArray(data) ? data : [])
-        .map((password) => String(password).trim().toLowerCase())
-        .filter(Boolean),
+      (Array.isArray(data) ? data : []).map((password) => String(password).trim()).filter(Boolean),
     );
 
     logger.log(`Loaded ${blocklist.size} breached/common passwords from blocklist.`);
