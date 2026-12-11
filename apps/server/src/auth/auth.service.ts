@@ -367,6 +367,7 @@ export class AuthService {
 
     // Validate verification code
     const { email, projectId, role } = await this.validateSignupCode(code, isInvite);
+    this.passwordService.validateNewPassword(password);
 
     // Hash password
     const hashedPassword = await this.passwordService.hashPassword(password);
@@ -612,7 +613,7 @@ export class AuthService {
     if (!data) {
       throw new InvalidVerificationSession();
     }
-
+    this.passwordService.validateNewPassword(password);
     const hashedPassword = await this.passwordService.hashPassword(password);
     const applied = await this.accountLockService.apply(
       data.userId,
@@ -662,6 +663,10 @@ export class AuthService {
       return null;
     }
     return session.user;
+  }
+
+  async validateUser(userId: string): Promise<User> {
+    return await this.prisma.user.findUnique({ where: { id: userId } });
   }
 
   async getUserFromToken(token: string): Promise<User> {

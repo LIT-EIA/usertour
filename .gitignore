@@ -39,6 +39,10 @@ yarn-error.log*
 
 # cache
 apps/server/node-compile-cache/**/**/**
+
+# password blocklist
+apps/server/src/auth/data/blocklist.json
+
 # turbo
 .turbo
 

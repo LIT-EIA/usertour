@@ -63,6 +63,8 @@ export class UsersService {
       throw new PasswordIncorrect();
     }
 
+    this.passwordService.validateNewPassword(changePassword.newPassword);
+
     const hashedPassword = await this.passwordService.hashPassword(changePassword.newPassword);
 
     const user = await this.prisma.user.update({

@@ -632,7 +632,7 @@ type Invite {
 input InviteTeamMemberInput {
   email: String!
   firstName: String!
-  lastName: String!
+  lastName: String
   projectId: String!
   role: Role!
 }
@@ -681,34 +681,10 @@ type Localization {
   updatedAt: DateTime!
 }
 
-"""Account lockout state"""
-enum LockState {
-  HARD
-  MFA_REQUEST
-  MFA_SOFT
-  NONE
-  SOFT
-}
-
 input LoginInput {
   email: String!
   inviteCode: String
   password: String!
-}
-
-type LoginResult {
-  """JWT access token"""
-  accessToken: JWT
-
-  """True when an emailed code must be submitted with verifyMfaCode"""
-  mfaRequired: Boolean!
-
-  """MFA challenge token (15 minutes)"""
-  mfaToken: String
-  redirectUrl: String
-
-  """JWT refresh token"""
-  refreshToken: JWT
 }
 
 input MagicLinkInput {
@@ -757,19 +733,17 @@ type Mutation {
   duplicateContent(data: ContentDuplicateInput!): Content!
   endSession(sessionId: String!): Boolean!
   inviteTeamMember(data: InviteTeamMemberInput!): Boolean!
-  login(data: LoginInput!): LoginResult!
+  login(data: LoginInput!): Auth!
   logout: Boolean!
   publishedContentVersion(data: VersionIdInput!): Version!
   removeTeamMember(data: RemoveTeamMemberInput!): Boolean!
   resendMagicLink(data: ResendLinkInput!): Register!
-  resendMfaCode(data: ResendMfaCodeInput!): Common!
   resetUserPassword(data: ResetPasswordInput!): Common!
   resetUserPasswordByCode(data: ResetPasswordByCodeInput!): Common!
   restoreContentVersion(data: VersionIdInput!): Version!
   setDefaultLocalization(id: String!): Localization!
   setDefaultTheme(themeId: String!): Theme!
   signup(data: SignupInput!): Auth!
-  unlockTeamMember(data: UnlockTeamMemberInput!): Boolean!
   unpublishedContentVersion(data: ContentIdInput!): Common!
   updateAttribute(data: UpdateAttributeInput!): Attribute!
   updateContent(data: ContentUpdateInput!): Content!
@@ -788,7 +762,6 @@ type Mutation {
   updateUser(data: UpdateUserInput!): User!
   updateVersionLocationData(data: VersionUpdateLocalizationInput!): VersionOnLocalization!
   upsertIntegrationObjectMapping(input: CreateIntegrationObjectMappingInput!, integrationId: String!): IntegrationObjectMapping!
-  verifyMfaCode(data: VerifyMfaCodeInput!): LoginResult!
 }
 
 type OEmbed {
@@ -891,10 +864,6 @@ input ResendLinkInput {
   id: String!
 }
 
-input ResendMfaCodeInput {
-  mfaToken: String!
-}
-
 input ResetPasswordByCodeInput {
   code: String!
   password: String!
@@ -980,7 +949,7 @@ input SignupInput {
   companyName: String
   firstName: String!
   isInvite: Boolean!
-  lastName: String!
+  lastName: String
   password: String!
 }
 
@@ -1072,11 +1041,6 @@ type Theme {
   variations: JSON
 }
 
-input UnlockTeamMemberInput {
-  projectId: String!
-  userId: String!
-}
-
 input UpdateAttributeInput {
   bizType: Int
   codeName: String
@@ -1166,7 +1130,7 @@ input UpdateThemeInput {
 input UpdateUserInput {
   avatarUrl: String
   firstName: String!
-  lastName: String!
+  lastName: String
 }
 
 type User {
@@ -1198,17 +1162,6 @@ type UserOnProject {
   """Identifies the date and time when the object was last updated."""
   updatedAt: DateTime!
   user: User
-
-  """Lock state of the member, only set by getTeamMembers (Owners only)"""
-  userLockState: LockState
-}
-
-input VerifyMfaCodeInput {
-  code: String!
-  mfaToken: String!
-
-  """Skip the MFA code on this browser for 30 days"""
-  rememberDevice: Boolean
 }
 
 type Version {
