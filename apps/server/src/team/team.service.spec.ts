@@ -20,7 +20,6 @@ describe('TeamService.inviteTeamMember', () => {
     invite: { create: jest.fn(), update: jest.fn() },
   };
   const config: Record<string, unknown> = {
-    'app.homepageUrl': 'https://app.example.test',
     'globalConfig.isSelfHostedMode': true,
   };
 
@@ -74,7 +73,7 @@ describe('TeamService.inviteTeamMember', () => {
         firstName: 'Ann',
         inviterName: 'Bob Sender (bob@x.io)',
         teamName: 'Acme',
-        url: 'https://app.example.test/auth/invite/invite-code',
+        url: '/auth/invite/invite-code',
       },
     });
   });

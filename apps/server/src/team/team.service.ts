@@ -217,7 +217,6 @@ export class TeamService {
     teamName,
   }: Pick<Invite, 'code' | 'email' | 'firstName'> &
     Pick<MailPersonalisationMap['teamInvite'], 'inviterName' | 'teamName'>): Promise<void> {
-    const url = `${this.configService.get('app.homepageUrl')}/auth/invite/${code}`;
     await this.mailService.send({
       to: email,
       template: 'teamInvite',
@@ -225,7 +224,7 @@ export class TeamService {
         firstName,
         inviterName,
         teamName,
-        url,
+        url: `/auth/invite/${code}`,
       },
     });
   }
