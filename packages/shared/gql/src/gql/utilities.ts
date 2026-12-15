@@ -16,6 +16,7 @@ export const globalConfig = gql`
       enabledBilling
       isSelfHostedMode
       apiUrl
+      hideCompanies
     }
   }
 `;

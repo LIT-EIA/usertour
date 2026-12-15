@@ -10,4 +10,7 @@ export class GlobalConfig {
 
   @Field(() => String, { nullable: true })
   apiUrl: string;
+
+  @Field(() => Boolean, { description: 'Hide the Companies menu and pages (HIDE_COMPANIES)' })
+  hideCompanies: boolean;
 }

@@ -9,6 +9,7 @@ const CustomRoute = ({
   layout: Layout,
   component: Component,
   title,
+  requiresCompanies = false,
 }: CustomRouteConfig) => {
   const page = Layout ? (
     <Layout>
@@ -23,8 +24,18 @@ const CustomRoute = ({
       {page}
     </>
   );
-  const { userInfo } = useAppContext();
+  const { userInfo, globalConfig } = useAppContext();
   const isLoggedIn = !!userInfo;
+
+  // Companies stay hidden until the server says otherwise, so wait for its config.
+  if (requiresCompanies && isLoggedIn) {
+    if (!globalConfig) {
+      return null;
+    }
+    if (globalConfig.hideCompanies !== false) {
+      return <Navigate to="/env/1/flows" replace />;
+    }
+  }
 
   if (loginRequired) {
     if (isLoggedIn) {

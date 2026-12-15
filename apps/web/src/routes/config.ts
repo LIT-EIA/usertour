@@ -28,6 +28,8 @@ export interface CustomRouteConfig {
   redirectIfLogged?: boolean;
   layout?: any;
   component: any;
+  /** Companies page: redirected away when the server hides companies (HIDE_COMPANIES). */
+  requiresCompanies?: boolean;
   id?: string;
 }
 
@@ -166,6 +168,7 @@ const config: CustomRouteConfig[] = [
     id: 'companies',
     path: '/env/:envId/companies',
     component: CompanyList,
+    requiresCompanies: true,
     layout: AdminListLayout,
     loginRequired: true,
     redirectIfLogged: false,
@@ -212,6 +215,7 @@ const config: CustomRouteConfig[] = [
   {
     path: '/env/:envId/company/:companyId',
     component: CompanyDetail,
+    requiresCompanies: true,
     layout: AdminDetailLayout,
     loginRequired: true,
     redirectIfLogged: false,

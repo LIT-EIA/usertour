@@ -35,4 +35,6 @@ export type GlobalConfig = {
   enabledBilling: boolean;
   isSelfHostedMode: boolean;
   apiUrl: string;
+  /** Hide the Companies menu and pages (server HIDE_COMPANIES, default true) */
+  hideCompanies: boolean;
 };

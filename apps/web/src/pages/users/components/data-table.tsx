@@ -35,6 +35,7 @@ import { DataTablePagination } from '../components/data-table-pagination';
 import { DataTableToolbar } from '../components/data-table-toolbar';
 import { DataTableColumnHeader } from './data-table-column-header';
 import { formatAttributeValue } from '@/utils/common';
+import { useAppContext } from '@/contexts/app-context';
 
 // Built-in user attributes ship with an English displayName from the backend;
 // translate those known codeNames instead of showing the raw DB value.
@@ -61,7 +62,9 @@ interface TableProps {
 
 export function DataTable({ segment }: TableProps) {
   const { t } = useTranslation();
-  const columns = React.useMemo(() => getColumns(t), [t]);
+  const { globalConfig } = useAppContext();
+  const showCompanies = globalConfig?.hideCompanies === false;
+  const columns = React.useMemo(() => getColumns(t, showCompanies), [t, showCompanies]);
   const columnsSystem = React.useMemo(() => getColumnsSystem(t), [t]);
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});

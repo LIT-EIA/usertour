@@ -11,7 +11,8 @@ import { UserAvatar } from '@/components/molecules/user-avatar';
 import { Link } from 'react-router-dom';
 import type { TFunction } from 'i18next';
 
-export const getColumns = (t: TFunction): ColumnDef<BizUser>[] => [
+/** `showCompanies`: company chips under each user (off when the server hides companies). */
+export const getColumns = (t: TFunction, showCompanies = true): ColumnDef<BizUser>[] => [
   {
     id: 'select',
     header: ({ table }) => (
@@ -48,7 +49,7 @@ export const getColumns = (t: TFunction): ColumnDef<BizUser>[] => [
     cell: ({ row }) => {
       const email = row.original.data?.email || '';
       const name = row.original.data?.name || '';
-      const companies = row.original.bizUsersOnCompany || [];
+      const companies = showCompanies ? row.original.bizUsersOnCompany || [] : [];
 
       return (
         <div className="flex items-center gap-2 p-2">

@@ -118,6 +118,8 @@ const config: Config = {
   globalConfig: {
     enabledBillingUsers: process.env.ENABLED_BILLING_USERS?.split(',') || [],
     isSelfHostedMode: process.env.IS_SELF_HOSTED_MODE !== 'false',
+    // Companies menu and pages are hidden unless HIDE_COMPANIES=false
+    hideCompanies: process.env.HIDE_COMPANIES !== 'false',
   },
   integration: {
     salesforce: {

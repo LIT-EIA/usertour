@@ -562,6 +562,9 @@ type Events {
 type GlobalConfig {
   apiUrl: String
   enabledBilling: Boolean!
+
+  """Hide the Companies menu and pages (HIDE_COMPANIES)"""
+  hideCompanies: Boolean!
   isSelfHostedMode: Boolean!
 }
 

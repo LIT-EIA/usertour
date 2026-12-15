@@ -84,10 +84,12 @@ export class UtilitiesService {
     const isSelfHostedMode = this.configService.get('globalConfig.isSelfHostedMode');
     const enabledBilling = enabledBillingUsers.includes(user.id);
     const apiUrl = this.configService.get('app.apiUrl');
+    const hideCompanies = this.configService.get<boolean>('globalConfig.hideCompanies') !== false;
     return {
       enabledBilling,
       isSelfHostedMode,
       apiUrl,
+      hideCompanies,
     };
   }
 }

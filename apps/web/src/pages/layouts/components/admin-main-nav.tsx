@@ -61,6 +61,7 @@ const navigations = [
     href: '/companies',
     routeIds: ['companies'],
     icon: CompanyIcon,
+    isCompanies: true,
   },
   {
     name: 'settings.nav.heading',
@@ -134,9 +135,12 @@ const NavButton = ({
 
 export const AdminMainNewNav = ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => {
   const matches = useMatches();
-  const { environment, project } = useAppContext();
+  const { environment, project, globalConfig } = useAppContext();
   const { contentType } = useParams();
   const { t } = useTranslation();
+  const visibleNavigations = navigations.filter(
+    (nav) => !nav.isCompanies || globalConfig?.hideCompanies === false,
+  );
 
   const isNavActive = (nav: (typeof navigations)[0]) =>
     nav.contentType
@@ -157,7 +161,7 @@ export const AdminMainNewNav = ({ className, ...props }: React.HTMLAttributes<HT
 
       <div className="flex flex-col justify-between gap-3 h-full">
         <div className="flex flex-col gap-3 mt-6">
-          {navigations
+          {visibleNavigations
             .filter((nav) => !nav.href.startsWith('/settings'))
             .map((nav, index) => (
               <NavButton
@@ -171,7 +175,7 @@ export const AdminMainNewNav = ({ className, ...props }: React.HTMLAttributes<HT
             ))}
         </div>
         <div className="flex flex-col gap-3">
-          {navigations
+          {visibleNavigations
             .filter((nav) => nav.href.startsWith('/settings'))
             .map((nav, index) => (
               <NavButton
@@ -192,12 +196,15 @@ export const AdminMainNewNav = ({ className, ...props }: React.HTMLAttributes<HT
 
 export const AdminMainNav = ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => {
   const matches = useMatches();
-  const { environment, project } = useAppContext();
+  const { environment, project, globalConfig } = useAppContext();
   const { contentType } = useParams();
+  const visibleNavigations = navigations.filter(
+    (nav) => !nav.isCompanies || globalConfig?.hideCompanies === false,
+  );
 
   return (
     <nav className={cn('flex items-center space-x-4 lg:space-x-6', className)} {...props}>
-      {navigations.map((nav, index) => (
+      {visibleNavigations.map((nav, index) => (
         <Link
           to={
             nav.name !== 'Settings'
