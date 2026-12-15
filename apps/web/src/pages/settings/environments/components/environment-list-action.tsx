@@ -10,11 +10,13 @@ import {
   DropdownMenuTrigger,
 } from '@usertour-packages/dropdown-menu';
 import { Delete2Icon, EditIcon, SettingsIcon } from '@usertour-packages/icons';
+import { GlobeIcon } from '@radix-ui/react-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EnvironmentDeleteForm } from './environment-delete-form';
 import { EnvironmentEditForm } from './environment-edit-form';
 import { EnvironmentLauncherFocusForm } from './environment-launcher-focus-form';
+import { EnvironmentAllowedUrlsForm } from './environment-allowed-urls-form';
 import { useAppContext } from '@/contexts/app-context';
 type EnvironmentListActionProps = {
   environment: Environment;
@@ -24,8 +26,9 @@ export const EnvironmentListAction = (props: EnvironmentListActionProps) => {
   const [open, setOpen] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [openLauncherFocus, setOpenLauncherFocus] = useState(false);
+  const [openAllowedUrls, setOpenAllowedUrls] = useState(false);
   const { refetch } = useEnvironmentListContext();
-  // Tenant Admins and Super Admins, like the server mutation
+  // Launcher focus and allowed URLs: tenant Admins and Super Admins, like the server mutations
   const { isViewOnly, isTenantAdmin } = useAppContext();
   const { t } = useTranslation();
   const handleOpen = () => {
@@ -37,6 +40,10 @@ export const EnvironmentListAction = (props: EnvironmentListActionProps) => {
   };
   const handleLauncherFocusClose = () => {
     setOpenLauncherFocus(false);
+    refetch();
+  };
+  const handleAllowedUrlsClose = () => {
+    setOpenAllowedUrls(false);
     refetch();
   };
   const handleDeleteOpen = () => {
@@ -66,6 +73,12 @@ export const EnvironmentListAction = (props: EnvironmentListActionProps) => {
             {t('settings.environments.renameMenuItem')}
           </DropdownMenuItem>
           {isTenantAdmin && (
+            <DropdownMenuItem onClick={() => setOpenAllowedUrls(true)}>
+              <GlobeIcon className="w-6" width={12} height={12} aria-hidden="true" />
+              {t('settings.environments.allowedUrls.menuItem')}
+            </DropdownMenuItem>
+          )}
+          {isTenantAdmin && (
             <DropdownMenuItem onClick={() => setOpenLauncherFocus(true)}>
               <SettingsIcon className="w-6" width={12} height={12} />
               {t('settings.environments.launcherFocus.menuItem')}
@@ -82,6 +95,13 @@ export const EnvironmentListAction = (props: EnvironmentListActionProps) => {
         </DropdownMenuContent>
       </DropdownMenu>
       <EnvironmentEditForm environment={environment} isOpen={open} onClose={handleOnClose} />
+      {isTenantAdmin && (
+        <EnvironmentAllowedUrlsForm
+          environment={environment}
+          isOpen={openAllowedUrls}
+          onClose={handleAllowedUrlsClose}
+        />
+      )}
       {isTenantAdmin && (
         <EnvironmentLauncherFocusForm
           environment={environment}

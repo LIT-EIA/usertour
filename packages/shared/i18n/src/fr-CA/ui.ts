@@ -461,6 +461,25 @@ const translations = {
       upgrade: 'Mettre à niveau',
       upgradeLink: 'Mettre à niveau votre forfait',
       empty: 'Aucun environnement pour le moment.',
+      allowedUrls: {
+        menuItem: 'URL autorisées',
+        title: 'URL autorisées',
+        description:
+          'Usertour.js ne sert cet environnement qu’aux pages de ces URL. Laissez la liste vide pour autoriser toutes les URL.',
+        urlLabel: 'URL {{index}}',
+        urlPlaceholder: 'https://app.exemple.ca',
+        addButton: 'Ajouter une URL',
+        removeButton: 'Retirer l’URL {{index}}',
+        invalidUrl: 'Entrez une URL complète commençant par http:// ou https://',
+        originNote:
+          'Seuls le protocole, l’hôte et le port sont vérifiés; les chemins sont ignorés.',
+        saveButton: 'Enregistrer',
+        success: 'URL autorisées mises à jour.',
+        failure: 'Échec de la mise à jour des URL autorisées.',
+        summary_zero: 'Toutes les URL',
+        summary_one: '{{count}} URL',
+        summary_other: '{{count}} URL',
+      },
       launcherFocus: {
         menuItem: 'Réglages du focus des lanceurs',
         title: 'Réglages du focus des lanceurs',

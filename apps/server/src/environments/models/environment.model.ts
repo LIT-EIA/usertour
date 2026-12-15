@@ -25,6 +25,11 @@ export class Environment extends BaseModel {
   @Field(() => Int, { nullable: true })
   launcherMaxHoldCount?: number | null;
 
+  @Field(() => [String], {
+    description: 'Origins the SDK may be served to; empty allows any origin',
+  })
+  allowedUrls?: string[];
+
   // @Field(() => Boolean)
   // published: boolean;
 }

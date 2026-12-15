@@ -10,6 +10,7 @@ import { ProjectIdArgs } from './args/project-id.args';
 import {
   CreateEnvironmentInput,
   DeleteEnvironmentInput,
+  UpdateEnvironmentAllowedUrlsInput,
   UpdateEnvironmentInput,
   UpdateEnvironmentLauncherFocusInput,
 } from './dto/environment.input';
@@ -40,6 +41,12 @@ export class EnvironmentsResolver {
   @Roles(TENANT_ADMIN_ROLES)
   async updateEnvironmentLauncherFocus(@Args('data') input: UpdateEnvironmentLauncherFocusInput) {
     return this.environmentsService.updateLauncherFocus(input);
+  }
+
+  @Mutation(() => Environment)
+  @Roles(TENANT_ADMIN_ROLES)
+  async updateEnvironmentAllowedUrls(@Args('data') input: UpdateEnvironmentAllowedUrlsInput) {
+    return this.environmentsService.updateAllowedUrls(input);
   }
 
   @Mutation(() => Environment)

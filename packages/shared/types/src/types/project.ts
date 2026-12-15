@@ -8,6 +8,8 @@ export type Environment = {
   launcherTabWindowMs?: number | null;
   launcherHoldFocusMs?: number | null;
   launcherMaxHoldCount?: number | null;
+  /** Origins the SDK may be served to; empty allows any origin */
+  allowedUrls?: string[];
 };
 
 export type Project = {

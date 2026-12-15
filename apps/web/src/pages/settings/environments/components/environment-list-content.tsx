@@ -45,7 +45,16 @@ const EnvironmentListContentTableRow = (props: EnvironmentListContentTableRowPro
 
   return (
     <TableRow className="cursor-pointer">
-      <TableCell>{environment.name}</TableCell>
+      <TableCell>
+        <div className="flex flex-col">
+          <span>{environment.name}</span>
+          <span className="text-xs text-muted-foreground">
+            {t('settings.environments.allowedUrls.summary', {
+              count: environment.allowedUrls?.length ?? 0,
+            })}
+          </span>
+        </div>
+      </TableCell>
       <TableCell onMouseEnter={() => setIsShowCopy(true)} onMouseLeave={() => setIsShowCopy(false)}>
         <div className="flex flex-row items-center space-x-1">
           <span>{environment.token} </span>

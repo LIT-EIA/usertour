@@ -1,5 +1,17 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsIn, IsInt, IsNotEmpty, IsOptional, Max, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
+
+import { MAX_ALLOWED_URLS } from '../allowed-urls';
 
 // Same values as LauncherFocusTrap in @usertour/types
 export const LAUNCHER_FOCUS_TRAPS = [
@@ -74,4 +86,18 @@ export class UpdateEnvironmentLauncherFocusInput {
   @Min(0)
   @Max(10)
   maxHoldCount?: number | null;
+}
+
+@InputType()
+export class UpdateEnvironmentAllowedUrlsInput {
+  @Field(() => String)
+  @IsNotEmpty()
+  id: string;
+
+  /** http(s) URLs the SDK may serve this environment to; an empty list allows any origin. */
+  @Field(() => [String])
+  @IsArray()
+  @ArrayMaxSize(MAX_ALLOWED_URLS)
+  @IsString({ each: true })
+  allowedUrls: string[];
 }

@@ -523,6 +523,9 @@ input DeleteThemeInput {
 }
 
 type Environment {
+  """Origins the SDK may be served to; empty allows any origin"""
+  allowedUrls: [String!]!
+
   """Identifies the date and time when the object was created."""
   createdAt: DateTime!
   id: ID!
@@ -781,6 +784,7 @@ type Mutation {
   updateContent(data: ContentUpdateInput!): Content!
   updateContentStep(data: UpdateStepInput!, stepId: String!): Common!
   updateContentVersion(data: VersionUpdateInput!): Version!
+  updateEnvironmentAllowedUrls(data: UpdateEnvironmentAllowedUrlsInput!): Environment!
   updateEnvironmentLauncherFocus(data: UpdateEnvironmentLauncherFocusInput!): Environment!
   updateEnvironments(data: UpdateEnvironmentInput!): Environment!
   updateEvent(data: UpdateEventInput!): Events!
@@ -1099,6 +1103,11 @@ input UpdateContentInput {
   config: JSON
   environmentId: String
   name: String
+}
+
+input UpdateEnvironmentAllowedUrlsInput {
+  allowedUrls: [String!]!
+  id: String!
 }
 
 input UpdateEnvironmentInput {

@@ -51,6 +51,7 @@ import {
   updateProjectName,
   listTenants,
   createTenant,
+  updateEnvironmentAllowedUrls,
   getProjectLicenseInfo,
   updateProjectLicense,
   ListIntegrations,
@@ -623,6 +624,15 @@ export const useCreateTenantMutation = () => {
   const invoke = async (name: string): Promise<boolean> => {
     const response = await mutation({ variables: { name } });
     return !!response.data?.createTenant;
+  };
+  return { invoke, loading, error };
+};
+
+export const useUpdateEnvironmentAllowedUrlsMutation = () => {
+  const [mutation, { loading, error }] = useMutation(updateEnvironmentAllowedUrls);
+  const invoke = async (id: string, allowedUrls: string[]): Promise<boolean> => {
+    const response = await mutation({ variables: { id, allowedUrls } });
+    return !!response.data?.updateEnvironmentAllowedUrls;
   };
   return { invoke, loading, error };
 };

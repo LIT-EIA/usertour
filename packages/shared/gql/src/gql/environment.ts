@@ -11,6 +11,7 @@ export const getUserEnvironments = gql`
       launcherTabWindowMs
       launcherHoldFocusMs
       launcherMaxHoldCount
+      allowedUrls
     }
   }
 `;
@@ -31,6 +32,15 @@ export const updateEnvironments = gql`
       id
       name
       token
+    }
+  }
+`;
+
+export const updateEnvironmentAllowedUrls = gql`
+  mutation updateEnvironmentAllowedUrls($id: String!, $allowedUrls: [String!]!) {
+    updateEnvironmentAllowedUrls(data: { id: $id, allowedUrls: $allowedUrls }) {
+      id
+      allowedUrls
     }
   }
 `;

@@ -3,11 +3,13 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'nestjs-prisma';
 import {
   CreateEnvironmentInput,
+  UpdateEnvironmentAllowedUrlsInput,
   UpdateEnvironmentInput,
   UpdateEnvironmentLauncherFocusInput,
 } from './dto/environment.input';
 import { ParamsError } from '@/common/errors';
 import { CreateAccessTokenInput } from './dto/access-token.dto';
+import { normalizeAllowedUrls } from './allowed-urls';
 
 @Injectable()
 export class EnvironmentsService {
@@ -47,6 +49,21 @@ export class EnvironmentsService {
     return await this.prisma.environment.update({
       where: { id: env.id },
       data: { name: input.name },
+    });
+  }
+
+  async updateAllowedUrls(input: UpdateEnvironmentAllowedUrlsInput) {
+    const { allowedUrls, invalid } = normalizeAllowedUrls(input.allowedUrls ?? []);
+    if (invalid !== undefined) {
+      throw new ParamsError(`Invalid URL: ${invalid}`);
+    }
+    const env = await this.prisma.environment.findUnique({ where: { id: input.id } });
+    if (!env) {
+      throw new ParamsError();
+    }
+    return await this.prisma.environment.update({
+      where: { id: env.id },
+      data: { allowedUrls },
     });
   }
 
