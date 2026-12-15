@@ -18,7 +18,7 @@ import {
 } from '@usertour-packages/form';
 import { Checkbox } from '@usertour-packages/checkbox';
 import { Input } from '@usertour-packages/input';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { SpinnerIcon } from '@usertour-packages/icons';
 import { cn } from '@usertour/helpers';
 import { useSignupMutation } from '@usertour-packages/shared-hooks';
@@ -26,6 +26,8 @@ import {
   PersonNameFields,
   createPersonNameSchema,
 } from '@/components/molecules/person-name-fields';
+
+import { MfaCodeStep } from './mfa-code-step';
 
 import type { TFunction } from 'i18next';
 
@@ -97,7 +99,9 @@ const RegistrationRoot = ({
   inviteCode?: string;
 }) => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  // const [signUpMutation] = useMutation(signUp);
+  // Set when the server wants the emailed MFA code before starting the session.
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const navigate = useNavigate();
   const { invoke } = useSignupMutation();
   const { toast } = useToast();
   const { registrationCode } = useParams();
@@ -157,7 +161,11 @@ const RegistrationRoot = ({
             companyName: others.companyName,
           };
       const data = await invoke(variables);
-      if (data.redirectUrl) {
+      if (data?.mfaRequired && data.mfaToken) {
+        setMfaToken(data.mfaToken);
+        return;
+      }
+      if (data?.redirectUrl) {
         window.location.href = data.redirectUrl;
       }
     } catch (error) {
@@ -179,9 +187,14 @@ const RegistrationRoot = ({
         inviteCode,
       }}
     >
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)}>{children}</form>
-      </Form>
+      {mfaToken ? (
+        // The account exists now: "back" leads to the login page, not to this form.
+        <MfaCodeStep mfaToken={mfaToken} onBack={() => navigate('/auth/signin')} />
+      ) : (
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>{children}</form>
+        </Form>
+      )}
     </RegistrationContext.Provider>
   );
 };

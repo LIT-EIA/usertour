@@ -1,6 +1,6 @@
 import { Public } from '@/common/decorators/public.decorator';
 import { User } from '@/users/models/user.model';
-import { Args, Mutation, Parent, ResolveField, Resolver, Context, Query } from '@nestjs/graphql';
+import { Args, Mutation, Resolver, Context, Query } from '@nestjs/graphql';
 import { AuthService } from './auth.service';
 import { ResetPasswordByCodeInput } from './dto/change-password.input';
 import { LoginInput } from './dto/login.input';
@@ -9,7 +9,7 @@ import { MagicLinkInput } from './dto/magic-link.input';
 import { ResendLinkInput } from './dto/resend-link.input';
 import { ResetPasswordInput } from './dto/reset-password.input';
 import { SignupInput } from './dto/signup.input';
-import { Auth, AuthConfigItem } from './models/auth.model';
+import { AuthConfigItem } from './models/auth.model';
 import { Common } from './models/common.model';
 import { LoginResult } from './models/login-result.model';
 import { Register } from './models/register.model';
@@ -20,7 +20,7 @@ import { MFA_TRUST_COOKIE, REFRESH_TOKEN_COOKIE } from '@/utils/cookie';
 import { UserEntity } from '@/common/decorators/user.decorator';
 import type { TokenData } from './dto/auth.dto';
 
-@Resolver(() => Auth)
+@Resolver()
 export class AuthResolver {
   private readonly logger = new Logger(AuthResolver.name);
   constructor(
@@ -54,16 +54,17 @@ export class AuthResolver {
     return this.auth.resetUserPasswordByCode(data.code, data.password);
   }
 
-  @Mutation(() => Auth)
+  @Mutation(() => LoginResult)
   @Public()
-  async signup(@Args('data') data: SignupInput, @Context() context: { res: Response }) {
-    const tokens = await this.auth.signup(data);
-    this.auth.setAuthCookie(context.res, tokens);
-
-    return {
-      ...tokens,
-      redirectUrl: this.configService.get('auth.redirectUrl'),
-    };
+  async signup(
+    @Args('data') data: SignupInput,
+    @Context() context: { res: Response },
+  ): Promise<LoginResult> {
+    const outcome = await this.auth.signup(data);
+    if (!('tokens' in outcome)) {
+      return { mfaRequired: true, mfaToken: outcome.mfaToken };
+    }
+    return this.startSession(context.res, outcome.tokens);
   }
 
   @Mutation(() => LoginResult)
@@ -135,10 +136,5 @@ export class AuthResolver {
     this.auth.clearAuthCookie(context.res);
     this.logger.log(`Successfully logged out user: ${user.id}`);
     return true;
-  }
-
-  @ResolveField('user', () => User)
-  async user(@Parent() auth: Auth) {
-    return await this.auth.getUserFromToken(auth.accessToken);
   }
 }

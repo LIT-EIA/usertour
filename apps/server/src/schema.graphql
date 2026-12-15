@@ -79,17 +79,6 @@ type AttributeOnEvent {
   updatedAt: DateTime!
 }
 
-type Auth {
-  """JWT access token"""
-  accessToken: JWT!
-  projectId: String
-  redirectUrl: String
-
-  """JWT refresh token"""
-  refreshToken: JWT!
-  user: User!
-}
-
 type AuthConfigItem {
   provider: String!
 }
@@ -780,7 +769,7 @@ type Mutation {
   restoreContentVersion(data: VersionIdInput!): Version!
   setDefaultLocalization(id: String!): Localization!
   setDefaultTheme(themeId: String!): Theme!
-  signup(data: SignupInput!): Auth!
+  signup(data: SignupInput!): LoginResult!
   unlockTeamMember(data: UnlockTeamMemberInput!): Boolean!
   unpublishedContentVersion(data: ContentIdInput!): Common!
   updateAttribute(data: UpdateAttributeInput!): Attribute!

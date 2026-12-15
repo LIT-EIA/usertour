@@ -78,13 +78,9 @@ export const signUp = gql`
         isInvite: $isInvite
       }
     ) {
-      accessToken
-      refreshToken
+      mfaRequired
+      mfaToken
       redirectUrl
-      user {
-        id
-        email
-      }
     }
   }
 `;

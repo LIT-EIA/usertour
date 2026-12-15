@@ -381,7 +381,7 @@ export type SignupMutationVariables = {
 
 export const useSignupMutation = () => {
   const [mutation, { loading, error }] = useMutation(signUp);
-  const invoke = async (variables: SignupMutationVariables) => {
+  const invoke = async (variables: SignupMutationVariables): Promise<LoginResult | undefined> => {
     const response = await mutation({ variables });
     return response.data?.signup;
   };

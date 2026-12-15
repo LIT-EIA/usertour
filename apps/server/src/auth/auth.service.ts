@@ -367,7 +367,11 @@ export class AuthService {
     await this.initializeProjectQueue.add('initializeProject', { projectId });
   }
 
-  async signup(payload: SignupInput): Promise<TokenData> {
+  /**
+   * Create the account, then start the session like a password login: with MFA on, the new user
+   * must enter the emailed code first (no trusted device can exist yet).
+   */
+  async signup(payload: SignupInput): Promise<LoginOutcome> {
     const { code, firstName, lastName, companyName, password, isInvite } = payload;
 
     // Non-invite signup redeems a magic-link registration code: that is open registration.
@@ -383,6 +387,7 @@ export class AuthService {
     // Hash password
     const hashedPassword = await this.passwordService.hashPassword(password);
 
+    let userId: string;
     try {
       const user = await this.prisma.$transaction(async (tx) => {
         // Create user and account
@@ -403,7 +408,7 @@ export class AuthService {
       });
 
       this.logger.log(`User ${user.id} created`);
-      return this.login(user.id);
+      userId = user.id;
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
         throw new EmailAlreadyRegistered();
@@ -411,6 +416,20 @@ export class AuthService {
       this.logger.error('Failed to signup user', e);
       throw new UnknownError();
     }
+
+    if (!this.accountLockService.isMfaEnabled()) {
+      return { mfaRequired: false, tokens: await this.login(userId) };
+    }
+    // The password was just set, so it counts as checked: this sends the first code.
+    const applied = await this.accountLockService.apply(userId, {
+      type: 'PASSWORD_OK',
+      mfaEnabled: true,
+    });
+    if (applied?.outcome !== 'ISSUE_MFA_CODE') {
+      this.logger.error(`No MFA code issued after signup of user ${userId}: ${applied?.outcome}`);
+      throw new UnknownError();
+    }
+    return { mfaRequired: true, mfaToken: this.signMfaChallenge(userId) };
   }
 
   // Add new helper methods
@@ -684,11 +703,6 @@ export class AuthService {
   }
 
   async validateUser(userId: string): Promise<User> {
-    return await this.prisma.user.findUnique({ where: { id: userId } });
-  }
-
-  async getUserFromToken(token: string): Promise<User> {
-    const { userId } = this.jwtService.decode(token);
     return await this.prisma.user.findUnique({ where: { id: userId } });
   }
 
