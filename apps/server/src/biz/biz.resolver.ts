@@ -1,5 +1,5 @@
 import { Common } from '@/auth/models/common.model';
-import { Roles, RolesScopeEnum } from '@/common/decorators/roles.decorator';
+import { EDITOR_ROLES, MEMBER_ROLES, Roles } from '@/common/decorators/roles.decorator';
 import { PaginationArgs } from '@/common/pagination/pagination.args';
 import { UseGuards } from '@nestjs/common';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
@@ -27,7 +27,7 @@ export class BizResolver {
   constructor(private service: BizService) {}
 
   @Query(() => BizUserConnection)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async queryBizUser(
     @Args() pagination: PaginationArgs,
     @Args('query') query: BizQuery,
@@ -37,7 +37,7 @@ export class BizResolver {
   }
 
   @Query(() => BizConnection)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async queryBizCompany(
     @Args() pagination: PaginationArgs,
     @Args('query') query: BizQuery,
@@ -47,46 +47,46 @@ export class BizResolver {
   }
 
   @Mutation(() => Segment)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async createSegment(@Args('data') data: CreatSegment) {
     return await this.service.creatSegment(data);
   }
 
   @Mutation(() => Segment)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async updateSegment(@Args('data') data: UpdateSegment) {
     return await this.service.updateSegment(data);
   }
 
   @Mutation(() => Common)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async deleteSegment(@Args('data') data: DeleteSegment) {
     const [, , r3] = await this.service.deleteSegment(data);
     return { success: !!r3.id };
   }
 
   @Query(() => [Segment])
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async listSegment(@Args() { environmentId }: ListSegment) {
     return await this.service.listSegment(environmentId);
   }
 
   @Mutation(() => Common)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async createBizUserOnSegment(@Args('data') data: CreateBizUserOnSegment) {
     const ret = await this.service.createBizUserOnSegment(data.userOnSegment);
     return { success: ret.count > 0, count: ret.count };
   }
 
   @Mutation(() => Common)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async deleteBizUserOnSegment(@Args('data') data: DeleteBizUserOnSegment) {
     const ret = await this.service.deleteBizUserOnSegment(data);
     return { success: ret.count > 0, count: ret.count };
   }
 
   @Mutation(() => Common)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async deleteBizUser(@Args('data') data: BizUserOrCompanyIdsInput) {
     const result = await this.service.deleteBizUser(data.ids, data.environmentId);
     return {
@@ -96,21 +96,21 @@ export class BizResolver {
   }
 
   @Mutation(() => Common)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async deleteBizCompany(@Args('data') data: BizUserOrCompanyIdsInput) {
     const ret = await this.service.deleteBizCompany(data.ids, data.environmentId);
     return { success: ret.count > 0, count: ret.count };
   }
 
   @Mutation(() => Common)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async createBizCompanyOnSegment(@Args('data') data: CreateBizCompanyOnSegment) {
     const ret = await this.service.createBizCompanyOnSegment(data.companyOnSegment);
     return { success: ret.count > 0, count: ret.count };
   }
 
   @Mutation(() => Common)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async deleteBizCompanyOnSegment(@Args('data') data: DeleteBizCompanyOnSegment) {
     const ret = await this.service.deleteBizCompanyOnSegment(data);
     return { success: ret.count > 0, count: ret.count };

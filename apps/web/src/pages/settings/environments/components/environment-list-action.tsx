@@ -1,5 +1,5 @@
 import { useEnvironmentListContext } from '@/contexts/environment-list-context';
-import { Environment, TeamMemberRole } from '@usertour/types';
+import { Environment } from '@usertour/types';
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
 import { Button } from '@usertour-packages/button';
 import {
@@ -25,9 +25,8 @@ export const EnvironmentListAction = (props: EnvironmentListActionProps) => {
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [openLauncherFocus, setOpenLauncherFocus] = useState(false);
   const { refetch } = useEnvironmentListContext();
-  const { isViewOnly, project } = useAppContext();
-  // Owner only, like the server mutation
-  const isOwner = project?.role === TeamMemberRole.OWNER;
+  // Tenant Admins and Super Admins, like the server mutation
+  const { isViewOnly, isTenantAdmin } = useAppContext();
   const { t } = useTranslation();
   const handleOpen = () => {
     setOpen(true);
@@ -66,7 +65,7 @@ export const EnvironmentListAction = (props: EnvironmentListActionProps) => {
             <EditIcon className="w-6" width={12} height={12} />
             {t('settings.environments.renameMenuItem')}
           </DropdownMenuItem>
-          {isOwner && (
+          {isTenantAdmin && (
             <DropdownMenuItem onClick={() => setOpenLauncherFocus(true)}>
               <SettingsIcon className="w-6" width={12} height={12} />
               {t('settings.environments.launcherFocus.menuItem')}
@@ -83,7 +82,7 @@ export const EnvironmentListAction = (props: EnvironmentListActionProps) => {
         </DropdownMenuContent>
       </DropdownMenu>
       <EnvironmentEditForm environment={environment} isOpen={open} onClose={handleOnClose} />
-      {isOwner && (
+      {isTenantAdmin && (
         <EnvironmentLauncherFocusForm
           environment={environment}
           isOpen={openLauncherFocus}

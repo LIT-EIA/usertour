@@ -9,6 +9,15 @@ import { LocalizationsService } from '@/localizations/localizations.service';
 import { ProjectsService } from '@/projects/projects.service';
 import { NoPermissionError } from '@/common/errors';
 
+/** Theme ids a content mutation would reference: the version's and its steps'. */
+const collectThemeIds = (args: Record<string, any>): string[] => {
+  const data = args?.data;
+  const steps = Array.isArray(data?.steps) ? data.steps : [];
+  return [args?.themeId, data?.themeId, ...steps.map((step) => step?.themeId)].filter(
+    (themeId): themeId is string => typeof themeId === 'string' && themeId.length > 0,
+  );
+};
+
 export class ContentGuard implements CanActivate {
   private readonly reflector: Reflector;
 
@@ -88,7 +97,12 @@ export class ContentGuard implements CanActivate {
       }
     }
 
-    const userProject = await this.projectsService.getUserProject(user.id, projectId);
+    // Content may only use the themes of its own tenant.
+    if (!(await this.projectsService.areThemesInTenant(projectId, collectThemeIds(args)))) {
+      throw new NoPermissionError();
+    }
+
+    const userProject = await this.projectsService.getUserProject(user?.id, projectId);
     if (!userProject || !roles.includes(userProject.role)) {
       throw new NoPermissionError();
     }

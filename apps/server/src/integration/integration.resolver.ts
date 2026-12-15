@@ -1,4 +1,4 @@
-import { Roles, RolesScopeEnum } from '@/common/decorators/roles.decorator';
+import { TENANT_ADMIN_ROLES, Roles } from '@/common/decorators/roles.decorator';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Integration, SalesforceObjectFields, IntegrationObjectMapping } from './integration.model';
 import {
@@ -21,7 +21,7 @@ export class IntegrationResolver {
    * @returns List of integration
    */
   @Query(() => [Integration])
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async listIntegrations(@Args('environmentId') environmentId: string) {
     return this.integrationService.findAllIntegrations(environmentId);
   }
@@ -33,7 +33,7 @@ export class IntegrationResolver {
    * @returns The integration
    */
   @Query(() => Integration)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async getIntegration(
     @Args('environmentId') environmentId: string,
     @Args('provider') provider: string,
@@ -49,7 +49,7 @@ export class IntegrationResolver {
    * @returns The updated integration
    */
   @Mutation(() => Integration)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async updateIntegration(
     @Args('environmentId') environmentId: string,
     @Args('provider') provider: string,
@@ -59,7 +59,7 @@ export class IntegrationResolver {
   }
 
   @Query(() => String)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async getSalesforceAuthUrl(
     @Args('environmentId') environmentId: string,
     @Args('provider') provider: string,
@@ -74,7 +74,7 @@ export class IntegrationResolver {
    * @returns List of Salesforce objects with their fields
    */
   @Query(() => SalesforceObjectFields)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async getSalesforceObjectFields(@Args('integrationId') integrationId: string) {
     return this.integrationService.getSalesforceObjectFields(integrationId);
   }
@@ -85,7 +85,7 @@ export class IntegrationResolver {
    * @returns List of object mappings
    */
   @Query(() => [IntegrationObjectMapping])
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async getIntegrationObjectMappings(@Args('integrationId') integrationId: string) {
     return this.integrationService.getIntegrationObjectMappings(integrationId);
   }
@@ -96,7 +96,7 @@ export class IntegrationResolver {
    * @returns The object mapping
    */
   @Query(() => IntegrationObjectMapping)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async getIntegrationObjectMapping(@Args('id') id: string) {
     return this.integrationService.getIntegrationObjectMapping(id);
   }
@@ -108,7 +108,7 @@ export class IntegrationResolver {
    * @returns The created/updated object mapping
    */
   @Mutation(() => IntegrationObjectMapping)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async upsertIntegrationObjectMapping(
     @Args('integrationId') integrationId: string,
     @Args('input') input: CreateIntegrationObjectMappingInput,
@@ -129,7 +129,7 @@ export class IntegrationResolver {
    * @returns The updated object mapping
    */
   @Mutation(() => IntegrationObjectMapping)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async updateIntegrationObjectMapping(
     @Args('id') id: string,
     @Args('input') input: UpdateIntegrationObjectMappingInput,
@@ -147,7 +147,7 @@ export class IntegrationResolver {
    * @returns Success status
    */
   @Mutation(() => Boolean)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async deleteIntegrationObjectMapping(@Args('id') id: string) {
     await this.integrationService.deleteIntegrationObjectMapping(id);
     return true;
@@ -160,7 +160,7 @@ export class IntegrationResolver {
    * @returns The disconnected integration
    */
   @Mutation(() => Integration)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async disconnectIntegration(
     @Args('environmentId') environmentId: string,
     @Args('provider') provider: string,

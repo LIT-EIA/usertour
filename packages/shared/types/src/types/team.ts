@@ -19,8 +19,28 @@ export enum TeamMemberLockState {
   HARD = 'HARD',
 }
 
+/**
+ * SUPER_ADMIN: every tenant, manages tenants. ADMIN: everything in its own tenant, team included.
+ * CREATOR: builds content in its tenant. VIEWER: read-only.
+ */
 export enum TeamMemberRole {
+  SUPER_ADMIN = 'SUPER_ADMIN',
   ADMIN = 'ADMIN',
+  CREATOR = 'CREATOR',
   VIEWER = 'VIEWER',
-  OWNER = 'OWNER',
 }
+
+/** Roles each role may give through an invite or a role change (mirrors the server). */
+export const ASSIGNABLE_TEAM_MEMBER_ROLES: Readonly<
+  Record<TeamMemberRole, readonly TeamMemberRole[]>
+> = {
+  [TeamMemberRole.SUPER_ADMIN]: [
+    TeamMemberRole.SUPER_ADMIN,
+    TeamMemberRole.ADMIN,
+    TeamMemberRole.CREATOR,
+    TeamMemberRole.VIEWER,
+  ],
+  [TeamMemberRole.ADMIN]: [TeamMemberRole.ADMIN, TeamMemberRole.CREATOR],
+  [TeamMemberRole.CREATOR]: [],
+  [TeamMemberRole.VIEWER]: [],
+};

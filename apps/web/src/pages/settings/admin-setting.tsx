@@ -8,9 +8,9 @@ import { SettingsLocalizationList } from './localizations';
 import { SettingsMemberList } from './members';
 import { SettingsBilling } from './billing';
 import { SettingsApiList } from './api';
-import { SettingsProjectsDetail } from './projects';
 import { SettingsIntegrationsList } from './integrations';
 import { SettingsSubscription } from './subscription/';
+import { SettingsTenantList } from './tenants';
 
 export const AdminSettings = () => {
   const { settingType } = useParams();
@@ -39,11 +39,11 @@ export const AdminSettings = () => {
   if (settingType === 'api') {
     return <SettingsApiList />;
   }
-  if (settingType === 'companies') {
-    return <SettingsProjectsDetail />;
-  }
   if (settingType === 'integrations') {
     return <SettingsIntegrationsList />;
+  }
+  if (settingType === 'tenants') {
+    return <SettingsTenantList />;
   }
   if (settingType === 'subscription') {
     return <SettingsSubscription />;

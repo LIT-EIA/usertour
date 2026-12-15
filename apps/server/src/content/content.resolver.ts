@@ -1,5 +1,5 @@
 import { Common } from '@/auth/models/common.model';
-import { Roles, RolesScopeEnum } from '@/common/decorators/roles.decorator';
+import { EDITOR_ROLES, MEMBER_ROLES, Roles } from '@/common/decorators/roles.decorator';
 import { PaginationArgs } from '@/common/pagination/pagination.args';
 import { findManyCursorConnection } from '@devoxa/prisma-relay-cursor-connection';
 import { UseGuards } from '@nestjs/common';
@@ -36,19 +36,19 @@ export class ContentResolver {
   ) {}
 
   @Mutation(() => Content)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async createContent(@Args('data') data: ContentInput) {
     return await this.contentService.createContent(data);
   }
 
   @Mutation(() => Content)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async updateContent(@Args('data') data: ContentUpdateInput) {
     return await this.contentService.updateContent(data.contentId, data.content);
   }
 
   @Mutation(() => Content)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async duplicateContent(@Args('data') data: ContentDuplicateInput) {
     return await this.contentService.duplicateContent(
       data.contentId,
@@ -58,89 +58,89 @@ export class ContentResolver {
   }
 
   @Query(() => Content)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async getContent(@Args() { contentId }: ContentIdArgs) {
     return await this.contentService.getContentById(contentId);
   }
 
   @Mutation(() => Version)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async createContentVersion(@Args('data') data: ContentVersionInput) {
     return await this.contentService.createContentVersion(data);
   }
 
   @Query(() => Version)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async getContentVersion(@Args() { versionId }: VersionIdArgs) {
     return await this.contentService.getContentVersionById(versionId);
   }
 
   @Mutation(() => Version)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async updateContentVersion(@Args('data') input: VersionUpdateInput) {
     return await this.contentService.updateContentVersion(input);
   }
 
   @Mutation(() => Version)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async restoreContentVersion(@Args('data') { versionId }: VersionIdInput) {
     return await this.contentService.restoreContentVersion(versionId);
   }
 
   @Mutation(() => Version)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async publishedContentVersion(@Args('data') { versionId, environmentId }: VersionIdInput) {
     return await this.contentService.publishedContentVersion(versionId, environmentId);
   }
 
   @Mutation(() => Common)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async unpublishedContentVersion(@Args('data') { contentId, environmentId }: ContentIdInput) {
     await this.contentService.unpublishedContentVersion(contentId, environmentId);
     return { success: true };
   }
 
   @Mutation(() => Common)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async deleteContent(@Args('data') { contentId }: ContentIdInput) {
     await this.contentService.deleteContent(contentId);
     return { success: true };
   }
 
   @Query(() => [Version])
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async listContentVersions(@Args() { contentId }: ContentIdArgs) {
     return await this.contentService.listContentVersions(contentId);
   }
 
   @Mutation(() => Common)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async addContentSteps(@Args('data') contentStepsInput: ContentStepsInput) {
     await this.contentService.addContentSteps(contentStepsInput);
     return { success: true };
   }
 
   @Mutation(() => Step)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async addContentStep(@Args('data') step: CreateStepInput) {
     return await this.contentService.addContentStep(step);
   }
 
   @Mutation(() => Common)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async updateContentStep(@Args('stepId') stepId: string, @Args('data') step: UpdateStepInput) {
     await this.contentService.updateContentStep(stepId, step);
     return { success: true };
   }
 
   @Query(() => [VersionOnLocalization])
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async findManyVersionLocations(@Args() { versionId }: VersionIdArgs) {
     return await this.contentService.findManyVersionLocations(versionId);
   }
 
   @Mutation(() => VersionOnLocalization)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async updateVersionLocationData(@Args('data') input: VersionUpdateLocalizationInput) {
     return await this.contentService.upsertVersionLocationData(input);
   }
@@ -156,7 +156,7 @@ export class ContentResolver {
   // }
 
   @Query(() => ContentConnection)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async queryContent(
     @Args() { after, before, first, last }: PaginationArgs,
     @Args({ name: 'query', type: () => ContentQuery, nullable: true })

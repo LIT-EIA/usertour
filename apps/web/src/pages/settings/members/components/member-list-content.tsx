@@ -8,6 +8,7 @@ import {
   TableRow,
 } from '@usertour-packages/table';
 import { MemberListAction } from './member-list-action';
+import { MemberRoleLabel } from './member-role-label';
 import type { TeamMember } from '@usertour/types';
 import { TeamMemberLockState } from '@usertour/types';
 import { useMemberContext } from '@/contexts/member-context';
@@ -35,7 +36,9 @@ const MemberListContentTableRow = (props: MemberListContentTableRowProps) => {
         </div>
       </TableCell>
       <TableCell>{data.email}</TableCell>
-      <TableCell>{data.role}</TableCell>
+      <TableCell>
+        <MemberRoleLabel role={data.role} />
+      </TableCell>
       {/* <TableCell>{format(new Date(data.createdAt), 'PPpp')}</TableCell> */}
       <TableCell>
         <MemberListAction data={data} />

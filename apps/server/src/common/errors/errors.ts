@@ -108,8 +108,8 @@ export class UnsupportedFileTypeError extends BaseError {
 export class NoPermissionError extends BaseError {
   code = 'E0013';
   messageDict = {
-    en: 'You do not have permission to access this project',
-    fr: "Vous n'avez pas la permission d'accéder à ce projet",
+    en: 'You do not have permission to access this tenant',
+    fr: "Vous n'avez pas la permission d'accéder à ce locataire",
   };
 }
 
@@ -164,8 +164,8 @@ export class LicenseDecodeError extends BaseError {
 export class InviteOnlyError extends BaseError {
   code = 'E0020';
   messageDict = {
-    en: 'Registration is by invitation only. Ask a project admin to invite you.',
-    fr: 'L’inscription se fait uniquement sur invitation. Demandez à un administrateur de projet de vous inviter.',
+    en: 'Registration is by invitation only. Ask a tenant admin to invite you.',
+    fr: 'L’inscription se fait uniquement sur invitation. Demandez à un administrateur du locataire de vous inviter.',
   };
 }
 
@@ -222,6 +222,15 @@ export class PasswordBreachedError extends BaseError {
   messageDict = {
     en: 'This password is too common or has appeared in known data breaches. Please choose a different password.',
     fr: 'Ce mot de passe est trop courant ou a été compromis lors de violations de données connues. Veuillez choisir un autre mot de passe.',
+  };
+}
+
+/** Signed-in account that no longer belongs to any tenant (e.g. removed from its team). */
+export class NoTenantError extends BaseError {
+  code = 'E0027';
+  messageDict = {
+    en: 'Your account is not associated with any tenant. Ask an administrator to invite you.',
+    fr: 'Votre compte n’est associé à aucun locataire. Demandez à un administrateur de vous inviter.',
   };
 }
 
@@ -406,6 +415,7 @@ const errorMap = {
   E0024: MailServiceConfigError,
   E0025: MailSendError,
   E0026: PasswordBreachedError,
+  E0027: NoTenantError,
   E1000: InvalidApiKeyError,
   E1001: UserNotFoundError,
   E1002: CompanyNotFoundError,

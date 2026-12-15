@@ -30,7 +30,8 @@ export class UserOnProject extends BaseModel {
 
   @Field(() => LockState, {
     nullable: true,
-    description: 'Lock state of the member, only set by getTeamMembers (Owners only)',
+    description:
+      'Lock state of the member, only set by getTeamMembers (tenant Admins and Super Admins)',
   })
   userLockState?: LockState;
 }

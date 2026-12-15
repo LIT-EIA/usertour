@@ -1,11 +1,9 @@
-import { SegmentBizType, SegmentDataType } from '@/biz/models/segment.model';
-import { initialization, initializationThemes } from '@/common/initialization/initialization';
+import { initialization } from '@/common/initialization/initialization';
 import { Injectable, Logger } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { User } from '@prisma/client';
-import { Prisma } from '@prisma/client';
+import { Prisma, Role, User } from '@prisma/client';
 import { PrismaService } from 'nestjs-prisma';
 import { SignupInput } from './dto/signup.input';
 import { Common } from './models/common.model';
@@ -33,11 +31,13 @@ import {
   InvalidVerificationSession,
   MfaCodeNotSentError,
   InviteOnlyError,
+  NoTenantError,
   UnknownError,
 } from '@/common/errors';
 import { TeamService } from '@/team/team.service';
 import { MailService } from '@/common/mail/mail.service';
-import { RolesScopeEnum } from '@/common/decorators/roles.decorator';
+import { buildTenantCreateData } from '@/projects/tenant-defaults';
+import { countSuperAdmins, isSuperAdmin } from '@/common/tenancy/tenant-access';
 import {
   QUEUE_SEND_MAGIC_LINK_EMAIL,
   QUEUE_SEND_RESET_PASSWORD_EMAIL,
@@ -86,6 +86,16 @@ export class AuthService {
    */
   getAuthConfig(): AuthConfigItem[] {
     return [{ provider: 'email' }];
+  }
+
+  /**
+   * Open registration creates a tenant whose creator is its Super Admin, so it only bootstraps
+   * a fresh instance. Once a Super Admin exists, tenants and accounts come from them and invites.
+   */
+  private async assertTenantBootstrapAllowed(): Promise<void> {
+    if ((await countSuperAdmins(this.prisma)) > 0) {
+      throw new InviteOnlyError();
+    }
   }
 
   private isInviteOnly(): boolean {
@@ -363,6 +373,7 @@ export class AuthService {
     // Non-invite signup redeems a magic-link registration code: that is open registration.
     if (!isInvite) {
       this.assertOpenRegistrationAllowed();
+      await this.assertTenantBootstrapAllowed();
     }
 
     // Validate verification code
@@ -383,6 +394,7 @@ export class AuthService {
           await this.teamService.assignUserToProject(tx, user.id, projectId, role);
           await this.teamService.deleteInvite(tx, code);
         } else {
+          // Only reached while no Super Admin exists: this account becomes the first one.
           const project = await this.createProject(tx, companyName, user.id);
           await initialization(tx, project.id);
         }
@@ -536,14 +548,20 @@ export class AuthService {
       });
     }
 
-    const projectCount = await this.prisma.userOnProject.count({ where: { userId } });
-    if (projectCount === 0) {
-      const project = await this.createProject(this.prisma, 'Unnamed Project', userId);
-      await initialization(this.prisma, project.id);
-    }
-
     if (inviteCode) {
       await this.joinProject(inviteCode, userId);
+    }
+
+    const projectCount = await this.prisma.userOnProject.count({ where: { userId } });
+    if (projectCount === 0) {
+      // Never hand out a tenant on login: its creator would be a Super Admin. A fresh instance
+      // with no Super Admin yet is the one exception, so the first account can get in.
+      if ((await countSuperAdmins(this.prisma)) > 0) {
+        this.logger.log(`Login refused for user ${userId}: no tenant`);
+        throw new NoTenantError();
+      }
+      const project = await this.createProject(this.prisma, 'Unnamed Tenant', userId);
+      await initialization(this.prisma, project.id);
     }
 
     return this.login(userId);
@@ -725,46 +743,13 @@ export class AuthService {
     });
   }
 
+  /** New tenant with `userId` as its Super Admin: only used to bootstrap the first account. */
   async createProject(tx: Prisma.TransactionClient, name: string, userId: string) {
     return await tx.project.create({
       data: {
-        name,
+        ...buildTenantCreateData(name),
         users: {
-          create: [{ userId, role: RolesScopeEnum.OWNER, actived: true }],
-        },
-        segments: {
-          create: [
-            {
-              name: 'All Users',
-              bizType: SegmentBizType.USER,
-              dataType: SegmentDataType.ALL,
-              data: [],
-            },
-            {
-              name: 'All Companies',
-              bizType: SegmentBizType.COMPANY,
-              dataType: SegmentDataType.ALL,
-              data: [],
-            },
-          ],
-        },
-        environments: {
-          create: [
-            {
-              name: 'Production',
-            },
-          ],
-        },
-        themes: { create: [...initializationThemes] },
-        localizations: {
-          create: [
-            {
-              locale: 'en-US',
-              name: 'English',
-              code: 'en-US',
-              isDefault: true,
-            },
-          ],
+          create: [{ userId, role: Role.SUPER_ADMIN, actived: true }],
         },
       },
       include: {
@@ -773,28 +758,27 @@ export class AuthService {
     });
   }
 
+  /**
+   * Existing account accepting an invite. Accounts belong to one tenant only, so joining moves
+   * the account out of its previous tenant. A Super Admin keeps its role and only switches to
+   * the invited tenant.
+   */
   async joinProject(code: string, userId: string) {
     const invite = await this.teamService.getValidInviteByCode(code);
     if (!invite) {
       throw new InvalidVerificationSession();
     }
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include: { projects: true },
-    });
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       throw new AccountNotFoundError();
     }
-    const userOnProject = await this.teamService.getUserOnProject(userId, invite.projectId);
-    if (userOnProject) {
-      return;
-    }
 
     await this.prisma.$transaction(async (tx) => {
-      if (user.projects.length > 0) {
-        await this.teamService.cancelActiveProject(tx, userId);
+      if (await isSuperAdmin(tx, userId)) {
+        await this.teamService.activateTenantForSuperAdmin(tx, userId, invite.projectId);
+      } else {
+        await this.teamService.assignUserToProject(tx, userId, invite.projectId, invite.role);
       }
-      await this.teamService.assignUserToProject(tx, user.id, invite.projectId, invite.role);
       await this.teamService.deleteInvite(tx, invite.code);
     });
   }

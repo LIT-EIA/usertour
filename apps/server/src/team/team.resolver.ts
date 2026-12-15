@@ -17,8 +17,7 @@ import { Invite } from './models/invite.model';
 import { Public } from '@/common/decorators/public.decorator';
 import { UseGuards } from '@nestjs/common';
 import { TeamGuard } from './team.guard';
-import { RolesScopeEnum } from '@/common/decorators/roles.decorator';
-import { Roles } from '@/common/decorators/roles.decorator';
+import { MEMBER_ROLES, TENANT_ADMIN_ROLES, Roles } from '@/common/decorators/roles.decorator';
 
 @Resolver()
 @UseGuards(TeamGuard)
@@ -27,13 +26,13 @@ export class TeamResolver {
   constructor(private teamService: TeamService) {}
 
   @Query(() => [Invite])
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async getInvites(@Args('projectId') projectId: string) {
     return await this.teamService.getInvites(projectId);
   }
 
   @Query(() => [UserOnProject])
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async getTeamMembers(@Args('projectId') projectId: string) {
     return this.teamService.getTeamMembers(projectId);
   }
@@ -45,7 +44,7 @@ export class TeamResolver {
   }
 
   @Mutation(() => Boolean)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async inviteTeamMember(@UserEntity() user: User, @Args('data') data: InviteTeamMemberInput) {
     this.logger.log(`Inviting team member: ${user.id}`);
     await this.teamService.inviteTeamMember(
@@ -59,37 +58,41 @@ export class TeamResolver {
   }
 
   @Mutation(() => Boolean)
-  @Roles([RolesScopeEnum.OWNER])
-  async removeTeamMember(@Args('data') data: RemoveTeamMemberInput) {
-    await this.teamService.removeTeamMember(data.userId, data.projectId);
+  @Roles(TENANT_ADMIN_ROLES)
+  async removeTeamMember(@UserEntity() user: User, @Args('data') data: RemoveTeamMemberInput) {
+    await this.teamService.removeTeamMember(user.id, data.userId, data.projectId);
     return true;
   }
 
   @Mutation(() => Boolean)
-  @Roles([RolesScopeEnum.OWNER])
-  async changeTeamMemberRole(@Args('data') data: ChangeTeamMemberRoleInput) {
-    await this.teamService.changeTeamMemberRole(data.userId, data.projectId, data.role);
+  @Roles(TENANT_ADMIN_ROLES)
+  async changeTeamMemberRole(
+    @UserEntity() user: User,
+    @Args('data') data: ChangeTeamMemberRoleInput,
+  ) {
+    await this.teamService.changeTeamMemberRole(user.id, data.userId, data.projectId, data.role);
     return true;
   }
 
   @Mutation(() => Boolean)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async unlockTeamMember(@UserEntity() user: User, @Args('data') data: UnlockTeamMemberInput) {
     await this.teamService.unlockTeamMember(user.id, data.userId, data.projectId);
     return true;
   }
 
   @Mutation(() => Boolean)
-  @Roles([RolesScopeEnum.OWNER])
-  async cancelInvite(@Args('data') data: CancelInviteInput) {
-    await this.teamService.cancelInvite(data.inviteId);
+  @Roles(TENANT_ADMIN_ROLES)
+  async cancelInvite(@UserEntity() user: User, @Args('data') data: CancelInviteInput) {
+    await this.teamService.cancelInvite(user.id, data.projectId, data.inviteId);
     return true;
   }
 
   @Mutation(() => Boolean)
-  @Roles([RolesScopeEnum.OWNER, RolesScopeEnum.ADMIN, RolesScopeEnum.VIEWER])
-  async activeUserProject(@Args('data') data: ActiveUserProjectInput) {
-    await this.teamService.activeUserProject(data.userId, data.projectId);
+  @Roles(MEMBER_ROLES)
+  async activeUserProject(@UserEntity() user: User, @Args('data') data: ActiveUserProjectInput) {
+    // Always the caller: `data.userId` is kept for API compatibility but never trusted.
+    await this.teamService.activeUserProject(user.id, data.projectId);
     return true;
   }
 }

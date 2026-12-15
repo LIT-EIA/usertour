@@ -9,8 +9,7 @@ import { AnalyticsQuery } from './dto/analytics-query.input';
 import { SessionQuery } from './dto/session-query.input';
 import { Analytics } from './models/analytics';
 import { BizSessionConnection } from './models/analytics-connection.model';
-import { Roles } from '@/common/decorators/roles.decorator';
-import { RolesScopeEnum } from '@/common/decorators/roles.decorator';
+import { EDITOR_ROLES, MEMBER_ROLES, Roles } from '@/common/decorators/roles.decorator';
 import { BizSession } from './models/biz-session';
 import GraphQLJSON from 'graphql-type-json';
 
@@ -20,7 +19,7 @@ export class AnalyticsResolver {
   constructor(private service: AnalyticsService) {}
 
   @Query(() => Analytics)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async queryContentAnalytics(
     @Args()
     { contentId, startDate = '', endDate = '', timezone, environmentId }: AnalyticsIdArgs,
@@ -35,7 +34,7 @@ export class AnalyticsResolver {
   }
 
   @Query(() => GraphQLJSON)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async queryContentQuestionAnalytics(
     @Args()
     { environmentId, contentId, startDate = '', endDate = '', timezone }: AnalyticsIdArgs,
@@ -50,7 +49,7 @@ export class AnalyticsResolver {
   }
 
   @Query(() => BizSessionConnection)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async queryBizSession(
     @Args() pagination: PaginationArgs,
     @Args('query') query: AnalyticsQuery,
@@ -60,25 +59,25 @@ export class AnalyticsResolver {
   }
 
   @Mutation(() => Boolean)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async deleteSession(@Args('sessionId') sessionId: string) {
     return !!(await this.service.deleteSession(sessionId));
   }
 
   @Mutation(() => Boolean)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async endSession(@Args('sessionId') sessionId: string) {
     return !!(await this.service.endSession(sessionId));
   }
 
   @Query(() => BizSession)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async querySessionDetail(@Args('sessionId') sessionId: string) {
     return await this.service.querySessionDetail(sessionId);
   }
 
   @Query(() => BizSessionConnection)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async listSessionsDetail(
     @Args() pagination: PaginationArgs,
     @Args('query') query: AnalyticsQuery,
@@ -88,7 +87,7 @@ export class AnalyticsResolver {
   }
 
   @Query(() => BizSessionConnection)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async querySessionsByExternalId(
     @Args() pagination: PaginationArgs,
     @Args('query') query: SessionQuery,

@@ -49,6 +49,8 @@ import {
   DeleteAccessToken,
   GetAccessToken,
   updateProjectName,
+  listTenants,
+  createTenant,
   getProjectLicenseInfo,
   updateProjectLicense,
   ListIntegrations,
@@ -601,6 +603,26 @@ export const useUpdateProjectNameMutation = () => {
   const invoke = async (projectId: string, name: string): Promise<boolean> => {
     const response = await mutation({ variables: { projectId, name } });
     return !!response.data?.updateProjectName;
+  };
+  return { invoke, loading, error };
+};
+
+/** Every tenant (Super Admins only). */
+export const useListTenantsQuery = (options?: QueryHookOptions) => {
+  const { data, loading, error, refetch } = useQuery(listTenants, options);
+  return {
+    data: data?.listTenants as Array<{ id: string; name: string; createdAt: string }> | undefined,
+    loading,
+    error,
+    refetch,
+  };
+};
+
+export const useCreateTenantMutation = () => {
+  const [mutation, { loading, error }] = useMutation(createTenant);
+  const invoke = async (name: string): Promise<boolean> => {
+    const response = await mutation({ variables: { name } });
+    return !!response.data?.createTenant;
   };
   return { invoke, loading, error };
 };

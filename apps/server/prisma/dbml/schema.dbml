@@ -112,6 +112,8 @@ Table Project {
   invites Invite [not null]
   contents Content [not null]
   segments Segment [not null]
+
+  Note: 'A tenant. Every account except Super Admins belongs to exactly one tenant (one UserOnProject).'
 }
 
 Table UserOnProject {
@@ -151,6 +153,7 @@ Table Environment {
   launcherTabWindowMs Int
   launcherHoldFocusMs Int
   launcherMaxHoldCount Int
+  allowedUrls String[] [not null, note: 'Origins (scheme://host[:port]) the SDK may be served to; empty means any origin']
 }
 
 Table AccessToken {
@@ -655,10 +658,11 @@ Enum LockState {
 }
 
 Enum Role {
-  ADMIN
+  CREATOR
   VIEWER
   USER
-  OWNER
+  SUPER_ADMIN
+  ADMIN
 }
 
 Ref: Account.userId > User.id

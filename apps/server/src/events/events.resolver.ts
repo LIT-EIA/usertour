@@ -1,4 +1,4 @@
-import { Roles, RolesScopeEnum } from '@/common/decorators/roles.decorator';
+import { EDITOR_ROLES, MEMBER_ROLES, Roles } from '@/common/decorators/roles.decorator';
 import { UserEntity } from '@/common/decorators/user.decorator';
 import { UseGuards } from '@nestjs/common';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
@@ -20,31 +20,31 @@ export class EventsResolver {
   constructor(private service: EventsService) {}
 
   @Mutation(() => Events)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async createEvent(@UserEntity() @Args('data') data: CreateEventInput) {
     return this.service.create(data);
   }
 
   @Mutation(() => Events)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async updateEvent(@UserEntity() @Args('data') data: UpdateEventInput) {
     return await this.service.update(data);
   }
 
   @Mutation(() => Events)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async deleteEvent(@UserEntity() @Args('data') { id }: DeleteEventInput) {
     return await this.service.delete(id);
   }
 
   @Query(() => [Events])
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async listEvents(@UserEntity() @Args() { projectId }: QueryEventsInput) {
     return await this.service.list(projectId);
   }
 
   @Query(() => [AttributeOnEvent])
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   async listAttributeOnEvents(@Args() { eventId }: QueryAttributeOnEventsInput) {
     return await this.service.listAttributeOnEvents(eventId);
   }

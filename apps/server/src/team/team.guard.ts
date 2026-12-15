@@ -32,7 +32,7 @@ export class TeamGuard implements CanActivate {
     const user = req.user;
     const roles = this.reflector.get<RolesScopeEnum>(Roles, context.getHandler());
 
-    const userProject = await this.teamService.getUserOnProject(user.id, projectId);
+    const userProject = await this.teamService.getTenantAccess(user?.id, projectId);
     if (!userProject || !roles.includes(userProject.role)) {
       throw new NoPermissionError();
     }

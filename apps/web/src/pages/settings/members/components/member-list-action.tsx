@@ -11,15 +11,15 @@ import { Delete2Icon, EditIcon } from '@usertour-packages/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TeamMember } from '@usertour/types';
-import { TeamMemberLockState, TeamMemberRole } from '@usertour/types';
+import { TeamMemberLockState } from '@usertour/types';
 import { CancelInviteDialog } from './member-cancel-dialog';
 import { useAppContext } from '@/contexts/app-context';
 import { useMemberContext } from '@/contexts/member-context';
 import { MemberChangeRoleDialog } from './member-change-role-dialog';
 import { MemberRemoveDialog } from './member-remove-dialog';
-import { TransferOwnerDialog } from './member-transfer-owner-dialog';
 import { MemberUnlockDialog } from './member-unlock-dialog';
-import { ArrowLeftRightIcon, LockOpenIcon } from 'lucide-react';
+import { LockOpenIcon } from 'lucide-react';
+import { canManageMember } from '@/utils/roles';
 
 type MemberListActionProps = {
   data: TeamMember;
@@ -33,18 +33,20 @@ export const MemberListAction = (props: MemberListActionProps) => {
   const { t } = useTranslation();
   const [openChangeRoleDialog, setOpenChangeRoleDialog] = useState(false);
   const [openRemoveDialog, setOpenRemoveDialog] = useState(false);
-  const [openTransferOwnerDialog, setOpenTransferOwnerDialog] = useState(false);
   const [openUnlockDialog, setOpenUnlockDialog] = useState(false);
   const isLocked = !!data.lockState && data.lockState !== TeamMemberLockState.NONE;
+  // Only a Super Admin acts on a Super Admin (member or invite); the server enforces it too.
+  const canManage = canManageMember(project?.role, data.role);
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            title={t('common.moreActions')}
+            title={canManage ? t('common.moreActions') : t('settings.team.superAdminProtected')}
             variant="ghost"
             className="flex h-8 w-8 p-0 data-[state=open]:bg-muted"
+            disabled={!canManage}
           >
             <span className="sr-only">{t('common.moreActions')}</span>
             <DotsHorizontalIcon className="h-4 w-4" aria-hidden="true" />
@@ -73,24 +75,14 @@ export const MemberListAction = (props: MemberListActionProps) => {
               )}
               <DropdownMenuItem
                 className="cursor-pointer"
-                disabled={data.role === TeamMemberRole.OWNER}
                 onClick={() => setOpenChangeRoleDialog(true)}
               >
                 <EditIcon className="w-6" width={16} height={16} />
                 {t('settings.team.changeRoleMenuItem')}
               </DropdownMenuItem>
-              <DropdownMenuItem
-                className="cursor-pointer"
-                disabled={data.role === TeamMemberRole.OWNER}
-                onClick={() => setOpenTransferOwnerDialog(true)}
-              >
-                <ArrowLeftRightIcon className="w-6" width={16} height={16} />
-                {t('settings.team.transferOwnerMenuItem')}
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 className="text-destructive focus:bg-destructive/10 focus:text-destructive cursor-pointer"
-                disabled={data.role === TeamMemberRole.OWNER}
                 onClick={() => setOpenRemoveDialog(true)}
               >
                 <Delete2Icon className="w-6" width={16} height={16} />
@@ -146,18 +138,6 @@ export const MemberListAction = (props: MemberListActionProps) => {
         }}
         onCancel={() => {
           setOpenUnlockDialog(false);
-        }}
-      />
-      <TransferOwnerDialog
-        projectId={project?.id as string}
-        isOpen={openTransferOwnerDialog}
-        data={data}
-        onSuccess={() => {
-          setOpenTransferOwnerDialog(false);
-          window.location.reload();
-        }}
-        onCancel={() => {
-          setOpenTransferOwnerDialog(false);
         }}
       />
     </>

@@ -286,7 +286,8 @@ export class AccountLockService {
       LOCKED: 'soft-locked after too many failed password attempts',
       MFA_LOCKED: 'MFA-locked after too many wrong codes',
       MFA_REQUEST_LOCKED: 'MFA request-locked after too many codes sent',
-      HARD_LOCKED: 'hard-locked after too many password reset requests; an Owner must unlock it',
+      HARD_LOCKED:
+        'hard-locked after too many password reset requests; a tenant Admin or Super Admin must unlock it',
       UNLOCKED: `unlocked (${event.type})`,
     };
     for (const notice of notices) {

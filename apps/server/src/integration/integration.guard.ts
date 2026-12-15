@@ -37,7 +37,7 @@ export class IntegrationGuard implements CanActivate {
       projectId = data.projectId;
     }
 
-    const userProject = await this.projectsService.getUserProject(user.id, projectId);
+    const userProject = await this.projectsService.getUserProject(user?.id, projectId);
     if (!userProject || !roles.includes(userProject.role)) {
       throw new NoPermissionError();
     }

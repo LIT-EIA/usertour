@@ -1,4 +1,9 @@
-import { Roles, RolesScopeEnum } from '@/common/decorators/roles.decorator';
+import {
+  EDITOR_ROLES,
+  MEMBER_ROLES,
+  TENANT_ADMIN_ROLES,
+  Roles,
+} from '@/common/decorators/roles.decorator';
 import { UseGuards } from '@nestjs/common';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { ProjectIdArgs } from './args/project-id.args';
@@ -20,37 +25,37 @@ export class EnvironmentsResolver {
   constructor(private environmentsService: EnvironmentsService) {}
 
   @Mutation(() => Environment)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async createEnvironments(@Args('data') newData: CreateEnvironmentInput) {
     return this.environmentsService.create(newData);
   }
 
   @Mutation(() => Environment)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async updateEnvironments(@Args('data') input: UpdateEnvironmentInput) {
     return this.environmentsService.update(input);
   }
 
   @Mutation(() => Environment)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async updateEnvironmentLauncherFocus(@Args('data') input: UpdateEnvironmentLauncherFocusInput) {
     return this.environmentsService.updateLauncherFocus(input);
   }
 
   @Mutation(() => Environment)
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER])
+  @Roles(EDITOR_ROLES)
   async deleteEnvironments(@Args('data') { id }: DeleteEnvironmentInput) {
     return await this.environmentsService.delete(id);
   }
 
   @Query(() => [Environment])
-  @Roles([RolesScopeEnum.ADMIN, RolesScopeEnum.OWNER, RolesScopeEnum.VIEWER])
+  @Roles(MEMBER_ROLES)
   userEnvironments(@Args() { projectId }: ProjectIdArgs) {
     return this.environmentsService.listEnvsByProjectId(projectId);
   }
 
   @Query(() => [AccessToken])
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async listAccessTokens(@Args('environmentId') environmentId: string) {
     const accessTokens = await this.environmentsService.findAllAccessTokens(environmentId);
     return accessTokens.map((accessToken) => ({
@@ -60,7 +65,7 @@ export class EnvironmentsResolver {
   }
 
   @Query(() => String)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async getAccessToken(
     @Args('environmentId') environmentId: string,
     @Args('accessTokenId') accessTokenId: string,
@@ -73,7 +78,7 @@ export class EnvironmentsResolver {
   }
 
   @Mutation(() => AccessToken)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async createAccessToken(
     @Args('environmentId') environmentId: string,
     @Args('input') input: CreateAccessTokenInput,
@@ -86,7 +91,7 @@ export class EnvironmentsResolver {
   }
 
   @Mutation(() => Boolean)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(TENANT_ADMIN_ROLES)
   async deleteAccessToken(
     @Args('environmentId') environmentId: string,
     @Args('accessTokenId') accessTokenId: string,

@@ -18,23 +18,18 @@ import {
   FormLabel,
   FormMessage,
 } from '@usertour-packages/form';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@usertour-packages/select';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@usertour-packages/select';
 import { useChangeTeamMemberRoleMutation } from '@usertour-packages/shared-hooks';
 import { getErrorMessage } from '@usertour/helpers';
 import type { TeamMember } from '@usertour/types';
-import { TeamMemberRole } from '@usertour/types';
 import { useToast } from '@usertour-packages/use-toast';
 import * as React from 'react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+
+import { MemberRoleSelectItems } from './member-role-select-items';
 
 interface MemberChangeRoleDialogProps {
   isOpen: boolean;
@@ -126,12 +121,7 @@ export const MemberChangeRoleDialog = (props: MemberChangeRoleDialogProps) => {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                <SelectItem value={TeamMemberRole.ADMIN}>
-                                  {t('settings.team.roles.admin')}
-                                </SelectItem>
-                                <SelectItem value={TeamMemberRole.VIEWER}>
-                                  {t('settings.team.roles.viewer')}
-                                </SelectItem>
+                                <MemberRoleSelectItems />
                               </SelectContent>
                             </FormItem>
                           </Select>

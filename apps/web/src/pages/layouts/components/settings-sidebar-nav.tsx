@@ -21,14 +21,17 @@ import {
   // PlugIcon,
   KeyIcon,
 } from '@usertour-packages/icons';
+import { MEMBER_ROLES, TENANT_ADMIN_ROLES } from '@/utils/roles';
 import { TeamMemberRole } from '@usertour/types';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 // Constants
-const ALL_ROLES = [TeamMemberRole.ADMIN, TeamMemberRole.OWNER, TeamMemberRole.VIEWER] as const;
-const OWNER_ROLES = [TeamMemberRole.OWNER] as const;
-// const ADMIN_ROLES = [TeamMemberRole.ADMIN, TeamMemberRole.OWNER] as const;
+const ALL_ROLES = MEMBER_ROLES;
+// Tenant settings (team, API, billing...): tenant Admins and Super Admins
+const ADMIN_ROLES = TENANT_ADMIN_ROLES;
+// Tenant management (name, license, tenant list): Super Admins only
+const SUPER_ADMIN_ROLES = [TeamMemberRole.SUPER_ADMIN] as const;
 const ICON_CLASS_NAME = 'w-4 h-4';
 
 enum Mode {
@@ -105,9 +108,9 @@ const NavSection = ({ title, items, currentPath, onNavigate }: NavSectionProps) 
 // Data
 const sidebarNavItems: readonly SidebarNavItem[] = [
   {
-    title: 'settings.nav.sections.general',
-    href: '/settings/companies',
-    role: OWNER_ROLES,
+    title: 'settings.nav.sections.tenants',
+    href: '/settings/tenants',
+    role: SUPER_ADMIN_ROLES,
     type: SidebarNavItemType.GENERAL,
     icon: <ProjectIcon className={ICON_CLASS_NAME} />,
     mode: [Mode.CLOUD, Mode.SELF_HOSTED],
@@ -147,7 +150,7 @@ const sidebarNavItems: readonly SidebarNavItem[] = [
   {
     title: 'settings.nav.sections.team',
     href: '/settings/team',
-    role: OWNER_ROLES,
+    role: ADMIN_ROLES,
     type: SidebarNavItemType.GENERAL,
     icon: <TeamIcon className={ICON_CLASS_NAME} />,
     mode: [Mode.CLOUD, Mode.SELF_HOSTED],
@@ -155,7 +158,7 @@ const sidebarNavItems: readonly SidebarNavItem[] = [
   {
     title: 'settings.nav.sections.billing',
     href: '/settings/billing',
-    role: OWNER_ROLES,
+    role: SUPER_ADMIN_ROLES,
     type: SidebarNavItemType.GENERAL,
     icon: <BankCardIcon className={ICON_CLASS_NAME} />,
     mode: [Mode.CLOUD],
@@ -163,7 +166,7 @@ const sidebarNavItems: readonly SidebarNavItem[] = [
   {
     title: 'settings.nav.sections.subscription',
     href: '/settings/subscription',
-    role: OWNER_ROLES,
+    role: SUPER_ADMIN_ROLES,
     type: SidebarNavItemType.GENERAL,
     icon: <BankCardIcon className={ICON_CLASS_NAME} />,
     mode: [Mode.SELF_HOSTED],
@@ -179,7 +182,7 @@ const sidebarNavItems: readonly SidebarNavItem[] = [
   {
     title: 'settings.nav.sections.api',
     href: '/settings/api',
-    role: OWNER_ROLES,
+    role: ADMIN_ROLES,
     type: SidebarNavItemType.DEVELOPER,
     icon: <KeyIcon className={ICON_CLASS_NAME} />,
     mode: [Mode.CLOUD, Mode.SELF_HOSTED],

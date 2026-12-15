@@ -7,6 +7,7 @@ import {
 } from '@usertour-packages/shared-hooks';
 import { removeAuthToken } from '@usertour/helpers';
 import { GlobalConfig, TeamMemberRole, UserProfile } from '@usertour/types';
+import { TENANT_ADMIN_ROLES } from '@/utils/roles';
 import { ReactNode, createContext, useContext, useEffect, useState } from 'react';
 import { useCookie } from 'react-use';
 
@@ -20,6 +21,10 @@ interface AppContextProps {
   handleLogout: () => Promise<void>;
   projects: Project[];
   isViewOnly: boolean;
+  /** Super Admin: every tenant, manages tenants. */
+  isSuperAdmin: boolean;
+  /** Tenant Admin or Super Admin: every setting of the current tenant, team included. */
+  isTenantAdmin: boolean;
   globalConfig: GlobalConfig | undefined;
   loading: boolean;
 }
@@ -74,6 +79,8 @@ export const AppProvider = (props: AppProviderProps) => {
 
   const project: Project | null = projects.find((p: Project) => p.actived) ?? null;
   const isViewOnly = !!(project && project.role === TeamMemberRole.VIEWER);
+  const isSuperAdmin = project?.role === TeamMemberRole.SUPER_ADMIN;
+  const isTenantAdmin = TENANT_ADMIN_ROLES.includes(project?.role as TeamMemberRole);
 
   const value = {
     environment,
@@ -85,6 +92,8 @@ export const AppProvider = (props: AppProviderProps) => {
     handleLogout,
     projects,
     isViewOnly,
+    isSuperAdmin,
+    isTenantAdmin,
     globalConfig,
     loading,
   };

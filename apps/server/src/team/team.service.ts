@@ -1,4 +1,4 @@
-import { ParamsError, TeamMemberLimitError } from '@/common/errors';
+import { NoPermissionError, ParamsError, TeamMemberLimitError } from '@/common/errors';
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
 import type { Invite } from '@prisma/client';
@@ -10,6 +10,9 @@ import { formatFullName, normalizeNamePart } from '@/utils/person-name';
 import type { PersonName } from '@/utils/person-name';
 import type { InviteTeamMemberInput } from './dto/member.input';
 import { AccountLockService } from '@/auth/account-lock/account-lock.service';
+import { countSuperAdmins, getTenantAccess } from '@/common/tenancy/tenant-access';
+import type { TenantAccess } from '@/common/tenancy/tenant-access';
+import { canAssignRole, canManageMember } from './team-roles';
 
 @Injectable()
 export class TeamService {
@@ -27,13 +30,13 @@ export class TeamService {
       include: { user: true },
       orderBy: { createdAt: 'desc' },
     });
-    // Only Owners can list members, so exposing the lock state here is safe.
+    // Only tenant Admins and Super Admins can list members, so exposing the lock state is safe.
     return members.map((member) => ({ ...member, userLockState: member.user?.lockState }));
   }
 
   /**
    * Unlock a member (rule 7): clears every lockout counter and lock, including a hard-lock.
-   * The caller must be an Owner of `projectId` (checked by TeamGuard) and the user a member.
+   * TeamGuard lets tenant Admins and Super Admins in; only Super Admins unlock Super Admins.
    */
   async unlockTeamMember(actorId: string, userId: string, projectId: string) {
     const userOnProject = await this.prisma.userOnProject.findFirst({
@@ -42,9 +45,10 @@ export class TeamService {
     if (!userOnProject) {
       throw new ParamsError();
     }
+    await this.assertCanManage(actorId, projectId, userOnProject.role);
 
     await this.accountLockService.apply(userId, { type: 'ADMIN_UNLOCK' });
-    this.logger.log(`User ${userId} unlocked by Owner ${actorId} of project ${projectId}`);
+    this.logger.log(`User ${userId} unlocked by ${actorId} in tenant ${projectId}`);
   }
 
   async getInvites(projectId: string) {
@@ -61,46 +65,66 @@ export class TeamService {
     });
   }
 
-  async cancelInvite(inviteId: string) {
+  async cancelInvite(actorId: string, projectId: string, inviteId: string) {
+    // Scoped to the guarded tenant so an Admin can only cancel its own tenant's invites.
+    const invite = await this.prisma.invite.findFirst({ where: { id: inviteId, projectId } });
+    if (!invite) {
+      throw new ParamsError();
+    }
+    await this.assertCanManage(actorId, projectId, invite.role);
     return await this.prisma.invite.update({
-      where: { id: inviteId },
+      where: { id: invite.id },
       data: { canceled: true },
     });
   }
 
-  async changeTeamMemberRole(userId: string, projectId: string, role: Role) {
+  /**
+   * Change a member's role in `projectId`. Demoting a Super Admin also drops its other
+   * memberships, since every account but a Super Admin belongs to one tenant only.
+   */
+  async changeTeamMemberRole(actorId: string, userId: string, projectId: string, role: Role) {
     const userOnProject = await this.prisma.userOnProject.findFirst({
       where: { userId, projectId },
     });
-
-    // if the user is not a member of the project, throw an error
     if (!userOnProject) {
       throw new ParamsError();
     }
+    const actor = await this.assertCanManage(actorId, projectId, userOnProject.role);
+    if (!canAssignRole(actor.role, role)) {
+      throw new NoPermissionError();
+    }
 
-    return await this.prisma.$transaction(async (tx) => {
-      if (role === Role.OWNER) {
-        // set the owner to admin before changing the role to owner
-        await tx.userOnProject.updateMany({
-          where: { projectId, role: Role.OWNER },
-          data: { role: Role.ADMIN },
-        });
+    const isDemotingSuperAdmin =
+      userOnProject.role === Role.SUPER_ADMIN && role !== Role.SUPER_ADMIN;
+    if (isDemotingSuperAdmin) {
+      await this.assertNotLastSuperAdmin(userId);
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (isDemotingSuperAdmin) {
+        await tx.userOnProject.deleteMany({ where: { userId, projectId: { not: projectId } } });
+        await tx.userOnProject.update({ where: { id: userOnProject.id }, data: { actived: true } });
       }
-      await tx.userOnProject.updateMany({
-        where: { id: userOnProject.id },
-        data: { role },
-      });
+      await tx.userOnProject.update({ where: { id: userOnProject.id }, data: { role } });
     });
   }
 
-  async removeTeamMember(userId: string, projectId: string) {
+  async removeTeamMember(actorId: string, userId: string, projectId: string) {
     const userOnProject = await this.prisma.userOnProject.findFirst({
       where: { userId, projectId },
     });
-
-    // if the user is the only owner of the project, throw an error
-    if (!userOnProject || userOnProject.role === Role.OWNER) {
+    if (!userOnProject) {
       throw new ParamsError();
+    }
+    await this.assertCanManage(actorId, projectId, userOnProject.role);
+
+    if (userOnProject.role === Role.SUPER_ADMIN) {
+      const otherSuperAdminRows = await this.prisma.userOnProject.count({
+        where: { userId, role: Role.SUPER_ADMIN, id: { not: userOnProject.id } },
+      });
+      if (otherSuperAdminRows === 0) {
+        await this.assertNotLastSuperAdmin(userId);
+      }
     }
 
     return await this.prisma.$transaction(async (tx) => {
@@ -119,6 +143,28 @@ export class TeamService {
         }
       }
     });
+  }
+
+  /** Actor's access to the tenant, refused unless it may manage someone holding `targetRole`. */
+  private async assertCanManage(
+    actorId: string,
+    projectId: string,
+    targetRole: Role,
+  ): Promise<TenantAccess> {
+    const actor = await getTenantAccess(this.prisma, actorId, projectId);
+    if (!actor || !canManageMember(actor.role, targetRole)) {
+      throw new NoPermissionError();
+    }
+    return actor;
+  }
+
+  /** The instance must keep at least one Super Admin, or no one could manage tenants. */
+  private async assertNotLastSuperAdmin(userId: string): Promise<void> {
+    const superAdmins = await countSuperAdmins(this.prisma);
+    if (superAdmins <= 1) {
+      this.logger.log(`Refused to drop the last Super Admin ${userId}`);
+      throw new ParamsError('The last Super Admin cannot be removed or demoted');
+    }
   }
 
   private async validateTeamMemberLimit(projectId: string, subscriptionId: string | undefined) {
@@ -166,8 +212,9 @@ export class TeamService {
     { firstName, lastName }: Pick<InviteTeamMemberInput, 'firstName' | 'lastName'>,
     role: Role,
   ) {
-    if (role === Role.OWNER) {
-      throw new ParamsError();
+    const actor = await getTenantAccess(this.prisma, senderUserId, projectId);
+    if (!canAssignRole(actor?.role, role)) {
+      throw new NoPermissionError();
     }
     const sender = await this.prisma.user.findUnique({
       where: { id: senderUserId },
@@ -229,10 +276,36 @@ export class TeamService {
     });
   }
 
+  /** Switch the tenant the web app opens. Super Admins may switch to any tenant. */
   async activeUserProject(userId: string, projectId: string) {
     await this.prisma.$transaction(async (tx) => {
+      const access = await getTenantAccess(tx, userId, projectId);
+      if (!access) {
+        throw new NoPermissionError();
+      }
+      if (access.role === Role.SUPER_ADMIN && !access.id) {
+        await this.activateTenantForSuperAdmin(tx, userId, projectId);
+        return;
+      }
       await this.cancelActiveProject(tx, userId);
       await this.activeUserOnProject(tx, userId, projectId);
+    });
+  }
+
+  /**
+   * Make `projectId` a Super Admin's active tenant, adding a SUPER_ADMIN membership there if it
+   * has none: the web app reads the active tenant from the memberships.
+   */
+  async activateTenantForSuperAdmin(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    projectId: string,
+  ) {
+    await this.cancelActiveProject(tx, userId);
+    await tx.userOnProject.upsert({
+      where: { projectId_userId: { projectId, userId } },
+      create: { userId, projectId, role: Role.SUPER_ADMIN, actived: true },
+      update: { role: Role.SUPER_ADMIN, actived: true },
     });
   }
 
@@ -243,19 +316,25 @@ export class TeamService {
     });
   }
 
+  /**
+   * Make `userId` a member of `projectId` with `role`, as its active tenant. Every account but
+   * a Super Admin belongs to one tenant only, so its other memberships are removed.
+   */
   async assignUserToProject(
     tx: Prisma.TransactionClient,
     userId: string,
     projectId: string,
-    role: string,
+    role: Role,
   ) {
-    return await tx.userOnProject.create({
-      data: {
-        userId,
-        projectId,
-        role: role as Role,
-        actived: true,
-      },
+    if (role === Role.SUPER_ADMIN) {
+      await this.cancelActiveProject(tx, userId);
+    } else {
+      await tx.userOnProject.deleteMany({ where: { userId, projectId: { not: projectId } } });
+    }
+    return await tx.userOnProject.upsert({
+      where: { projectId_userId: { projectId, userId } },
+      create: { userId, projectId, role, actived: true },
+      update: { role, actived: true },
     });
   }
 
@@ -277,6 +356,11 @@ export class TeamService {
     return await this.prisma.invite.findFirst({
       where: { code, expired: false, canceled: false, deleted: false },
     });
+  }
+
+  /** Role the user acts with in the tenant (Super Admins included), for TeamGuard. */
+  async getTenantAccess(userId: string, projectId: string) {
+    return await getTenantAccess(this.prisma, userId, projectId);
   }
 
   async getUserOnProject(userId: string, projectId: string) {

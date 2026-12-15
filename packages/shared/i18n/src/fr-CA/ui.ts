@@ -240,7 +240,6 @@ const translations = {
       general: 'Général',
       developer: 'Avancé',
       sections: {
-        general: 'Projet',
         themes: 'Thèmes',
         environments: 'Environnements',
         attributes: 'Attributs',
@@ -253,6 +252,7 @@ const translations = {
         account: 'Compte',
         installation: 'Installation',
         api: 'API',
+        tenants: 'Locataires',
         integrations: 'Intégrations',
       },
     },
@@ -310,19 +310,6 @@ const translations = {
         confirmPlaceholder: 'Répétez le même nouveau mot de passe',
         successToast: 'Le mot de passe a été mis à jour avec succès',
         failureToast: 'Échec de la mise à jour du mot de passe.',
-      },
-    },
-    project: {
-      title: 'Projet',
-      nameLabel: 'Nom du projet',
-      namePlaceholder: 'Le nom de votre projet',
-      successToast: 'Le nom du projet a été mis à jour avec succès',
-      logo: {
-        title: 'Logo',
-        tooltip: 'Affiché sur la page de connexion SSO de ce projet.',
-        description: "PNG, JPG ou SVG, jusqu'à 1 Mo.",
-        uploadedToast: 'Logo mis à jour',
-        removedToast: 'Logo retiré',
       },
     },
     attributes: {
@@ -525,7 +512,7 @@ const translations = {
       defaultBadge: 'Par défaut',
       editMenuItem: 'Modifier la localisation',
       deleteMenuItem: 'Supprimer la localisation',
-      setDefaultMenuItem: 'Définir comme localisation par défaut du projet',
+      setDefaultMenuItem: 'Définir comme localisation par défaut du locataire',
       setDefaultSuccess: 'La localisation a été définie comme valeur par défaut avec succès',
       deleteResource: 'localisation',
       deleteSuccess: 'La localisation a été supprimée avec succès',
@@ -556,7 +543,7 @@ const translations = {
     },
     themes: {
       defaultBadge: 'Par défaut',
-      setDefaultMenuItem: 'Définir comme thème par défaut du projet',
+      setDefaultMenuItem: 'Définir comme thème par défaut du locataire',
       setDefaultSuccess: 'Le thème a été défini comme valeur par défaut avec succès',
       duplicateMenuItem: 'Dupliquer le thème',
       deleteMenuItem: 'Supprimer le thème',
@@ -582,6 +569,36 @@ const translations = {
           'Grâce aux thèmes, vous pouvez faire en sorte que les parcours et autre contenu Usertour ressemblent à une partie native de votre application.',
       },
     },
+    tenants: {
+      title: 'Locataires',
+      description:
+        'Tous les locataires de cette instance. Seuls les super administrateurs voient cette page et peuvent créer ou renommer des locataires.',
+      newButton: 'Nouveau locataire',
+      empty: 'Aucun locataire pour le moment.',
+      columns: {
+        name: 'Nom du locataire',
+        createdAt: 'Créé le',
+      },
+      currentBadge: 'Actuel',
+      openButton: 'Ouvrir',
+      openFailure: 'Échec de l’ouverture du locataire.',
+      create: {
+        title: 'Nouveau locataire',
+        nameLabel: 'Nom du locataire',
+        namePlaceholder: 'Entrez le nom du locataire',
+        nameRequired: 'Veuillez entrer le nom du locataire.',
+        submit: 'Créer le locataire',
+        success: 'Locataire créé.',
+        failure: 'Échec de la création du locataire.',
+      },
+      rename: {
+        button: 'Renommer',
+        title: 'Renommer le locataire',
+        submit: 'Enregistrer',
+        success: 'Locataire renommé.',
+        failure: 'Échec du changement de nom du locataire.',
+      },
+    },
     team: {
       title: 'Équipe',
       newButton: "Inviter un membre de l'équipe",
@@ -594,7 +611,6 @@ const translations = {
       invitePending: 'Invitation en attente',
       cancelInviteMenuItem: "Annuler l'invitation",
       changeRoleMenuItem: 'Changer le rôle',
-      transferOwnerMenuItem: 'Transférer la propriété',
       removeMenuItem: 'Retirer le membre',
       unlockMenuItem: 'Déverrouiller le compte',
       lockStates: {
@@ -604,10 +620,12 @@ const translations = {
         HARD: 'Verrouillé : déverrouillage requis',
       },
       roles: {
+        superAdmin: 'Super administrateur',
         admin: 'Administrateur',
+        creator: 'Créateur',
         viewer: 'Observateur',
-        owner: 'Propriétaire',
       },
+      superAdminProtected: 'Seul un super administrateur peut gérer un super administrateur.',
       invite: {
         title: "Inviter un membre de l'équipe",
         firstNamePlaceholder: 'Entrez le prénom du membre',
@@ -631,7 +649,7 @@ const translations = {
         rolePlaceholder: 'Sélectionner un rôle',
         submit: 'Changer le rôle',
         failure: 'Échec du changement de rôle.',
-        missingIds: "L'ID du projet ou l'ID de l'utilisateur est manquant.",
+        missingIds: "L'ID du locataire ou l'ID de l'utilisateur est manquant.",
       },
       cancelInvite: {
         title: "Annuler l'invitation",
@@ -644,7 +662,7 @@ const translations = {
       remove: {
         title: 'Retirer le membre',
         description:
-          "Retirer <strong>{{email}}</strong> de cette équipe? Cette personne perdra immédiatement l'accès à ce projet. Vous pourrez l'inviter de nouveau plus tard.",
+          "Retirer <strong>{{email}}</strong> de cette équipe? Cette personne perdra immédiatement l'accès à ce locataire. Vous pourrez l'inviter de nouveau plus tard.",
         cancelButton: 'Annuler',
         confirmButton: 'Retirer le membre',
         failure: 'Échec du retrait du membre.',
@@ -657,14 +675,6 @@ const translations = {
         confirmButton: 'Déverrouiller le compte',
         success: 'Compte déverrouillé.',
         failure: 'Échec du déverrouillage du compte.',
-      },
-      transferOwner: {
-        title: 'Transférer la propriété du compte',
-        description:
-          'Faire de <strong>{{name}}</strong> le nouveau propriétaire? Vous perdrez vos privilèges de propriétaire et ne pourrez pas annuler cette action.',
-        cancelButton: 'Annuler',
-        confirmButton: 'Transférer la propriété',
-        failure: 'Échec du transfert de la propriété.',
       },
     },
     billing: {
@@ -789,13 +799,13 @@ const translations = {
       expiredOn: 'Expiré le {{date}}',
       expiresOn: 'Expire le {{date}}',
       daysRemaining: 'Jours restants : {{count}}',
-      projectIdLabel: 'ID du projet',
-      projectIdDescription: "L'identifiant unique et en lecture seule du projet.",
+      projectIdLabel: 'ID du locataire',
+      projectIdDescription: "L'identifiant unique et en lecture seule du locataire.",
       copy: 'Copier',
-      projectIdCopiedToast: "L'ID du projet {{id}} a été copié dans le presse-papiers",
+      projectIdCopiedToast: "L'ID du locataire {{id}} a été copié dans le presse-papiers",
       uploadLicenseLabel: 'Téléverser la licence',
       uploadLicenseDescription:
-        "Collez la licence du projet pour déverrouiller les fonctionnalités affaires/entreprise. Le contenu de la licence existante n'est pas affiché après l'enregistrement.",
+        "Collez la licence du locataire pour déverrouiller les fonctionnalités affaires/entreprise. Le contenu de la licence existante n'est pas affiché après l'enregistrement.",
       uploadLicensePlaceholder: 'Sensible - écriture seule',
       uploadLicenseButton: 'Téléverser la licence',
       uploadLicenseUpdating: 'Mise à jour en cours...',
@@ -838,20 +848,20 @@ const translations = {
       settings: {
         requireTitle: 'Exiger le SSO',
         requireDescription:
-          'Lorsque cette option est activée, les membres doivent se connecter via SSO. La connexion par mot de passe et par réseau social est bloquée pour tous, sauf pour les propriétaires du projet.',
+          'Lorsque cette option est activée, les membres doivent se connecter via SSO. La connexion par mot de passe et par réseau social est bloquée pour tous, sauf pour les propriétaires du locataire.',
         requireNeedsProvider: "Ajoutez et activez un fournisseur SSO avant d'exiger le SSO.",
         provisioningTitle: 'Accès des nouveaux utilisateurs',
         provisioningDescription:
-          'Comment les personnes qui se connectent via SSO se joignent à ce projet.',
+          'Comment les personnes qui se connectent via SSO se joignent à ce locataire.',
         autoProvisionLabel: 'Ajouter automatiquement les nouveaux utilisateurs',
         autoProvisionHelp:
-          "Lorsque cette option est activée, toute personne qui se connecte via SSO est automatiquement ajoutée à ce projet. Lorsqu'elle est désactivée, les nouveaux utilisateurs doivent d'abord être invités; les membres existants et les utilisateurs invités peuvent toujours se connecter.",
+          "Lorsque cette option est activée, toute personne qui se connecte via SSO est automatiquement ajoutée à ce locataire. Lorsqu'elle est désactivée, les nouveaux utilisateurs doivent d'abord être invités; les membres existants et les utilisateurs invités peuvent toujours se connecter.",
         enabledToast: 'Le SSO est désormais exigé',
         disabledToast: "Le SSO n'est plus exigé",
         savedToast: 'Paramètres enregistrés',
         enableConfirmTitle: 'Exiger le SSO?',
         enableConfirmDescription:
-          "Les membres ne pourront se connecter que via SSO — la connexion par mot de passe et par réseau social cessera de fonctionner pour eux. Toute personne qui s'est jointe avec un courriel absent de votre fournisseur d'identité ne pourra pas se connecter tant que vous ne l'y aurez pas ajoutée. Les propriétaires du projet conservent l'accès par mot de passe en secours.",
+          "Les membres ne pourront se connecter que via SSO — la connexion par mot de passe et par réseau social cessera de fonctionner pour eux. Toute personne qui s'est jointe avec un courriel absent de votre fournisseur d'identité ne pourra pas se connecter tant que vous ne l'y aurez pas ajoutée. Les propriétaires du locataire conservent l'accès par mot de passe en secours.",
         enableConfirmAction: 'Exiger le SSO',
       },
       locked: {
@@ -1226,7 +1236,7 @@ const translations = {
       passwordsDoNotMatch: 'Les mots de passe ne correspondent pas.',
       nameRequired: 'Veuillez entrer votre nom.',
       fullNameRequired: 'Veuillez entrer votre nom complet.',
-      projectNameRequired: 'Veuillez entrer le nom de votre projet.',
+      projectNameRequired: 'Veuillez entrer le nom de votre locataire.',
       acceptTerms:
         "Vous devez accepter nos conditions d'utilisation et notre politique de confidentialité.",
       resetCodeMissing: 'Le code de réinitialisation est manquant.',
@@ -1240,7 +1250,7 @@ const translations = {
       continueWith: 'Continuer avec {{name}}',
       error: {
         accessDenied:
-          "Vous n'avez pas encore accès à ce projet. Demandez à un administrateur de vous inviter.",
+          "Vous n'avez pas encore accès à ce locataire. Demandez à un administrateur de vous inviter.",
         failed: "L'authentification unique a échoué. Veuillez réessayer.",
       },
     },
@@ -1292,8 +1302,8 @@ const translations = {
       firstNamePlaceholder: 'Entrez votre prénom',
       lastNamePlaceholder: 'Entrez votre nom de famille',
       emailLabel: 'Courriel',
-      projectNameLabel: 'Nom du projet',
-      projectNamePlaceholder: 'Entrez le nom de votre projet',
+      projectNameLabel: 'Nom du locataire',
+      projectNamePlaceholder: 'Entrez le nom de votre locataire',
       passwordLabel: 'Mot de passe',
       passwordPlaceholder: 'Choisissez un mot de passe fort',
       acceptTermsPrefix: "J'accepte les",
@@ -1342,17 +1352,17 @@ const translations = {
     },
     selectProject: {
       empty: {
-        title: 'Créez votre projet',
+        title: 'Créez votre locataire',
         description:
-          "Vous n'appartenez encore à aucun projet. Créez-en un pour commencer — vous pourrez inviter des coéquipiers depuis les paramètres plus tard.",
-        nameLabel: 'Nom du projet',
-        namePlaceholder: 'Entrez le nom de votre projet',
-        nameRequired: 'Veuillez entrer le nom de votre projet.',
-        createButton: 'Créer le projet',
+          "Vous n'appartenez encore à aucun locataire. Créez-en un pour commencer — vous pourrez inviter des coéquipiers depuis les paramètres plus tard.",
+        nameLabel: 'Nom du locataire',
+        namePlaceholder: 'Entrez le nom de votre locataire',
+        nameRequired: 'Veuillez entrer le nom de votre locataire.',
+        createButton: 'Créer le locataire',
       },
       list: {
-        title: 'Choisir un projet',
-        description: 'Choisissez le projet à ouvrir.',
+        title: 'Choisir un locataire',
+        description: 'Choisissez le locataire à ouvrir.',
       },
       signOut: 'Se connecter avec un autre compte',
     },
@@ -1484,11 +1494,11 @@ const translations = {
   userNav: {
     userMenu: 'Menu utilisateur',
     systemAdmin: 'Administrateur système',
-    myProjects: 'Mes projets',
-    currentProject: 'PROJET ACTUEL',
-    otherProjects: 'AUTRES PROJETS',
+    myProjects: 'Mes locataires',
+    currentProject: 'LOCATAIRE ACTUEL',
+    otherProjects: 'AUTRES LOCATAIRES',
     logout: 'Se déconnecter',
-    switchProjectFailed: 'Échec du changement de projet',
+    switchProjectFailed: 'Échec du changement de locataire',
   },
   users: {
     actions: {
@@ -2694,7 +2704,7 @@ const translations = {
       toast: {
         success: 'Thème créé avec succès',
         createFailed: 'Échec de la création du thème.',
-        projectMissing: 'Projet introuvable. Veuillez actualiser la page.',
+        projectMissing: 'Locataire introuvable. Veuillez actualiser la page.',
       },
     },
     listHeader: {

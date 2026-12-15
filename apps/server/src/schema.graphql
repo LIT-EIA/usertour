@@ -456,6 +456,11 @@ input CreateLocalizationInput {
   projectId: String!
 }
 
+input CreateProjectInput {
+  logoUrl: String
+  name: String!
+}
+
 input CreateStepInput {
   contentId: String
   data: JSON
@@ -738,6 +743,7 @@ type Mutation {
   createPortalSession(projectId: String!): String!
   createPresignedUrl(data: createPresignedUrlInput!): Storage!
   createSegment(data: CreatSegment!): Segment!
+  createTenant(data: CreateProjectInput!): Project!
   createTheme(data: CreateThemeInput!): Theme!
   deleteAccessToken(accessTokenId: String!, environmentId: String!): Boolean!
   deleteAttribute(data: DeleteAttributeInput!): Attribute!
@@ -858,6 +864,7 @@ type Query {
   listLocalizations(projectId: String!): [Localization!]!
   listSegment(environmentId: String): [Segment!]!
   listSessionsDetail(after: String, before: String, first: Int, last: Int, orderBy: AnalyticsOrder!, query: AnalyticsQuery!, skip: Int): BizSessionConnection!
+  listTenants: [Project!]!
   listThemes(projectId: String!): [Theme!]!
   me: User!
   queryBizCompany(after: String, before: String, first: Int, last: Int, orderBy: BizOrder!, query: BizQuery!, skip: Int): BizConnection!
@@ -907,7 +914,8 @@ input ResetPasswordInput {
 """User role"""
 enum Role {
   ADMIN
-  OWNER
+  CREATOR
+  SUPER_ADMIN
   USER
   VIEWER
 }
@@ -1199,7 +1207,9 @@ type UserOnProject {
   updatedAt: DateTime!
   user: User
 
-  """Lock state of the member, only set by getTeamMembers (Owners only)"""
+  """
+  Lock state of the member, only set by getTeamMembers (tenant Admins and Super Admins)
+  """
   userLockState: LockState
 }
 

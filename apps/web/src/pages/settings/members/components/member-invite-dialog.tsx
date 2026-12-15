@@ -26,13 +26,7 @@ import {
   FormMessage,
 } from '@usertour-packages/form';
 import { Input } from '@usertour-packages/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@usertour-packages/select';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@usertour-packages/select';
 import {
   useGetSubscriptionByProjectIdQuery,
   useInviteTeamMemberMutation,
@@ -47,6 +41,8 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+
+import { MemberRoleSelectItems } from './member-role-select-items';
 
 import type { TFunction } from 'i18next';
 
@@ -73,7 +69,7 @@ const defaultValues: Partial<FormValues> = {
   firstName: '',
   lastName: '',
   email: '',
-  role: TeamMemberRole.ADMIN,
+  role: TeamMemberRole.CREATOR,
 };
 
 export const MemberInviteDialog = ({ onClose, isOpen }: InviteDialogProps) => {
@@ -231,12 +227,7 @@ export const MemberInviteDialog = ({ onClose, isOpen }: InviteDialogProps) => {
                               />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value={TeamMemberRole.ADMIN}>
-                                {t('settings.team.roles.admin')}
-                              </SelectItem>
-                              <SelectItem value={TeamMemberRole.VIEWER}>
-                                {t('settings.team.roles.viewer')}
-                              </SelectItem>
+                              <MemberRoleSelectItems />
                             </SelectContent>
                           </Select>
                         </FormControl>

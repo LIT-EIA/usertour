@@ -23,6 +23,7 @@ import isHotkey from 'is-hotkey';
 import { usePostHog } from 'posthog-js/react';
 import { useNavigate } from 'react-router-dom';
 import { useEvent } from 'react-use';
+import { getRoleLabelKey } from '@/utils/roles';
 
 export const AdminUserNav = () => {
   const { userInfo: user, handleLogout } = useAppContext();
@@ -33,6 +34,10 @@ export const AdminUserNav = () => {
   const { t } = useTranslation();
 
   const navigate = useNavigate();
+  const roleLabel = (role: string | undefined) => {
+    const labelKey = getRoleLabelKey(role);
+    return labelKey ? t(labelKey) : role;
+  };
 
   const logoutHandler = async () => {
     await handleLogout();
@@ -134,7 +139,7 @@ export const AdminUserNav = () => {
                     onClick={() => handleActiveProject(activeProject.id)}
                   >
                     <span className="truncate max-w-[120px]">{activeProject.name}</span>{' '}
-                    {<Badge variant={'outline'}>{activeProject.role}</Badge>}
+                    {<Badge variant={'outline'}>{roleLabel(activeProject.role)}</Badge>}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
@@ -150,7 +155,7 @@ export const AdminUserNav = () => {
                         onClick={() => handleActiveProject(p.id)}
                       >
                         <span className="truncate max-w-[120px]">{p.name}</span>{' '}
-                        {<Badge variant={'outline'}>{p.role}</Badge>}
+                        {<Badge variant={'outline'}>{roleLabel(p.role)}</Badge>}
                       </DropdownMenuItem>
                     ))}
                   </>

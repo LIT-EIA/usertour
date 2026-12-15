@@ -9,6 +9,9 @@ import {
   LicenseDecodeError,
 } from '@/common/errors';
 import { LicenseService } from '@/license/license.service';
+import { initialization } from '@/common/initialization/initialization';
+import { getTenantAccess, isSuperAdmin } from '@/common/tenancy/tenant-access';
+import { buildTenantCreateData } from './tenant-defaults';
 
 @Injectable()
 export class ProjectsService {
@@ -17,30 +20,37 @@ export class ProjectsService {
     private licenseService: LicenseService,
   ) {}
 
-  async createProject(userId: string, newData: CreateProjectInput) {
-    const projects = await this.prisma.user.findUnique({ where: { id: userId } }).projects();
-    // const hasProject = projects.some((pro) => pro.userId == userId);
-    if (projects.length > 0) {
-      throw new ParamsError();
-    }
-    return this.prisma.project.create({
-      data: {
-        ...newData,
-        users: {
-          create: [{ userId, role: 'ADMIN', actived: false }],
-        },
-        environments: { create: [{ name: 'Production' }] },
-      },
-      include: {
-        environments: true,
-      },
+  /** Every tenant, for Super Admins (checked by SuperAdminGuard). */
+  async listTenants() {
+    return await this.prisma.project.findMany({ orderBy: { createdAt: 'asc' } });
+  }
+
+  /** New tenant with default data. It has no members: Super Admins reach it without one. */
+  async createTenant({ name }: CreateProjectInput) {
+    return await this.prisma.$transaction(async (tx) => {
+      const project = await tx.project.create({ data: buildTenantCreateData(name.trim()) });
+      await initialization(tx, project.id);
+      return project;
     });
   }
 
+  /** Role the user acts with in the tenant (Super Admins act as SUPER_ADMIN everywhere). */
   async getUserProject(userId: string, projectId: string) {
-    return await this.prisma.userOnProject.findFirst({
-      where: { userId, projectId },
-    });
+    return await getTenantAccess(this.prisma, userId, projectId);
+  }
+
+  /** Whether every given theme belongs to the tenant: themes never cross tenants. */
+  async areThemesInTenant(projectId: string, themeIds: readonly string[]) {
+    const ids = [...new Set(themeIds)];
+    if (ids.length === 0) {
+      return true;
+    }
+    const count = await this.prisma.theme.count({ where: { id: { in: ids }, projectId } });
+    return count === ids.length;
+  }
+
+  async isSuperAdmin(userId: string) {
+    return await isSuperAdmin(this.prisma, userId);
   }
 
   async getProject(projectId: string) {
@@ -83,9 +93,13 @@ export class ProjectsService {
       throw new ParamsError('Project not found or no access');
     }
 
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      throw new ParamsError('Tenant name is required');
+    }
     return this.prisma.project.update({
       where: { id: projectId },
-      data: { name },
+      data: { name: trimmedName },
     });
   }
 

@@ -130,8 +130,9 @@ model Code {
   ext       Json?    @db.JsonB
 }
 
+/// A tenant. Every account except Super Admins belongs to exactly one tenant (one UserOnProject).
 model Project {
-  id             String          @id @default(cuid())
+  id            String          @id @default(cuid())
   createdAt      DateTime        @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime        @updatedAt @db.Timestamptz(6)
   name           String
@@ -189,6 +190,8 @@ model Environment {
   launcherTabWindowMs   Int?
   launcherHoldFocusMs   Int?
   launcherMaxHoldCount  Int?
+  /// Origins (scheme://host[:port]) the SDK may be served to; empty means any origin
+  allowedUrls           String[]               @default([])
 }
 
 model AccessToken {
@@ -342,11 +345,14 @@ model VersionOnLocalization {
   @@unique([versionId, localizationId])
 }
 
+/// SUPER_ADMIN: every tenant, manages tenants. ADMIN: everything in its own tenant, team included.
+/// CREATOR: builds content in its tenant. VIEWER: read-only. USER: unused.
 enum Role {
-  ADMIN
+  CREATOR
   VIEWER
   USER
-  OWNER
+  SUPER_ADMIN
+  ADMIN
 }
 
 model Attribute {

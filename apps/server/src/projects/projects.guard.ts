@@ -29,7 +29,7 @@ export class ProjectsGuard implements CanActivate {
     const user = req.user;
     const roles = this.reflector.get<RolesScopeEnum>(Roles, context.getHandler());
 
-    const userProject = await this.projectsService.getUserProject(user.id, projectId);
+    const userProject = await this.projectsService.getUserProject(user?.id, projectId);
     if (!userProject || !roles.includes(userProject.role)) {
       throw new NoPermissionError();
     }

@@ -235,7 +235,6 @@ const translations = {
       general: 'General',
       developer: 'Advanced',
       sections: {
-        general: 'Project',
         themes: 'Themes',
         environments: 'Environments',
         attributes: 'Attributes',
@@ -248,6 +247,7 @@ const translations = {
         account: 'Account',
         installation: 'Installation',
         api: 'API',
+        tenants: 'Tenants',
         integrations: 'Integrations',
       },
     },
@@ -305,19 +305,6 @@ const translations = {
         confirmPlaceholder: 'Repeat the same new password',
         successToast: 'The password has been successfully updated',
         failureToast: 'Failed to update password.',
-      },
-    },
-    project: {
-      title: 'Project',
-      nameLabel: 'Project Name',
-      namePlaceholder: 'Your project name',
-      successToast: 'The project name has been successfully updated',
-      logo: {
-        title: 'Logo',
-        tooltip: 'Displayed on the SSO sign-in page for this project.',
-        description: 'PNG, JPG or SVG, up to 1MB.',
-        uploadedToast: 'Logo updated',
-        removedToast: 'Logo removed',
       },
     },
     attributes: {
@@ -516,7 +503,7 @@ const translations = {
       defaultBadge: 'Default',
       editMenuItem: 'Edit localization',
       deleteMenuItem: 'Delete localization',
-      setDefaultMenuItem: 'Set as project default',
+      setDefaultMenuItem: 'Set as tenant default',
       setDefaultSuccess: 'The localization has been successfully set as default',
       deleteResource: 'localization',
       deleteSuccess: 'The localization has been successfully deleted',
@@ -546,7 +533,7 @@ const translations = {
     },
     themes: {
       defaultBadge: 'Default',
-      setDefaultMenuItem: 'Set as project default',
+      setDefaultMenuItem: 'Set as tenant default',
       setDefaultSuccess: 'The theme has been successfully set as default',
       duplicateMenuItem: 'Duplicate theme',
       deleteMenuItem: 'Delete theme',
@@ -572,6 +559,36 @@ const translations = {
           'With themes, you can make flows and other Usertour content look like a native part of your app.',
       },
     },
+    tenants: {
+      title: 'Tenants',
+      description:
+        'Every tenant of this instance. Only Super Admins see this page and can create or rename tenants.',
+      newButton: 'New tenant',
+      empty: 'No tenants yet.',
+      columns: {
+        name: 'Tenant name',
+        createdAt: 'Created at',
+      },
+      currentBadge: 'Current',
+      openButton: 'Open',
+      openFailure: 'Failed to open the tenant.',
+      create: {
+        title: 'New tenant',
+        nameLabel: 'Tenant name',
+        namePlaceholder: 'Enter the tenant name',
+        nameRequired: 'Please enter a tenant name.',
+        submit: 'Create tenant',
+        success: 'Tenant created.',
+        failure: 'Failed to create the tenant.',
+      },
+      rename: {
+        button: 'Rename',
+        title: 'Rename tenant',
+        submit: 'Save',
+        success: 'Tenant renamed.',
+        failure: 'Failed to rename the tenant.',
+      },
+    },
     team: {
       title: 'Team',
       newButton: 'Invite team member',
@@ -584,7 +601,6 @@ const translations = {
       invitePending: 'Invite pending',
       cancelInviteMenuItem: 'Cancel invite',
       changeRoleMenuItem: 'Change role',
-      transferOwnerMenuItem: 'Transfer ownership',
       removeMenuItem: 'Remove member',
       unlockMenuItem: 'Unlock account',
       lockStates: {
@@ -594,10 +610,12 @@ const translations = {
         HARD: 'Locked: needs unlock',
       },
       roles: {
+        superAdmin: 'Super Admin',
         admin: 'Admin',
+        creator: 'Creator',
         viewer: 'Viewer',
-        owner: 'Owner',
       },
+      superAdminProtected: 'Only a Super Admin can manage a Super Admin.',
       invite: {
         title: 'Invite team member',
         firstNamePlaceholder: "Enter the member's first name",
@@ -621,7 +639,7 @@ const translations = {
         rolePlaceholder: 'Select a role',
         submit: 'Change role',
         failure: 'Failed to change role.',
-        missingIds: 'Project ID or User ID is missing.',
+        missingIds: 'Tenant ID or User ID is missing.',
       },
       cancelInvite: {
         title: 'Cancel invite',
@@ -634,7 +652,7 @@ const translations = {
       remove: {
         title: 'Remove member',
         description:
-          "Remove <strong>{{email}}</strong> from this team? They'll lose access to this project immediately. You can re-invite them later.",
+          "Remove <strong>{{email}}</strong> from this team? They'll lose access to this tenant immediately. You can re-invite them later.",
         cancelButton: 'Cancel',
         confirmButton: 'Remove member',
         failure: 'Failed to remove member.',
@@ -647,14 +665,6 @@ const translations = {
         confirmButton: 'Unlock account',
         success: 'Account unlocked.',
         failure: 'Failed to unlock the account.',
-      },
-      transferOwner: {
-        title: 'Transfer account ownership',
-        description:
-          "Make <strong>{{name}}</strong> the new owner? You'll lose your owner privileges and won't be able to undo this.",
-        cancelButton: 'Cancel',
-        confirmButton: 'Transfer ownership',
-        failure: 'Failed to transfer ownership.',
       },
     },
     billing: {
@@ -779,13 +789,13 @@ const translations = {
       expiredOn: 'Expired on {{date}}',
       expiresOn: 'Expires on {{date}}',
       daysRemaining: 'Days Remaining: {{count}}',
-      projectIdLabel: 'Project ID',
-      projectIdDescription: 'The unique, read-only project ID.',
+      projectIdLabel: 'Tenant ID',
+      projectIdDescription: 'The unique, read-only tenant ID.',
       copy: 'Copy',
-      projectIdCopiedToast: 'Project ID {{id}} has been copied to clipboard',
+      projectIdCopiedToast: 'Tenant ID {{id}} has been copied to clipboard',
       uploadLicenseLabel: 'Upload License',
       uploadLicenseDescription:
-        'Paste the project license to unlock business/enterprise features. Existing license content is not shown after saving.',
+        'Paste the tenant license to unlock business/enterprise features. Existing license content is not shown after saving.',
       uploadLicensePlaceholder: 'Sensitive - write only',
       uploadLicenseButton: 'Upload License',
       uploadLicenseUpdating: 'Updating...',
@@ -827,13 +837,13 @@ const translations = {
       settings: {
         requireTitle: 'Require SSO',
         requireDescription:
-          'When on, members must sign in through SSO. Password and social sign-in are blocked for everyone except project owners.',
+          'When on, members must sign in through SSO. Password and social sign-in are blocked for everyone except tenant owners.',
         requireNeedsProvider: 'Add and activate an SSO provider before requiring SSO.',
         provisioningTitle: 'New user access',
-        provisioningDescription: 'How people who sign in through SSO join this project.',
+        provisioningDescription: 'How people who sign in through SSO join this tenant.',
         autoProvisionLabel: 'Automatically add new users',
         autoProvisionHelp:
-          'When on, anyone who signs in through SSO is added to this project automatically. When off, new users must be invited first; existing members and invited users always sign in.',
+          'When on, anyone who signs in through SSO is added to this tenant automatically. When off, new users must be invited first; existing members and invited users always sign in.',
         enabledToast: 'SSO is now required',
         disabledToast: 'SSO is no longer required',
         savedToast: 'Settings saved',
@@ -1192,7 +1202,7 @@ const translations = {
       passwordsDoNotMatch: 'Passwords do not match.',
       nameRequired: 'Please enter your name.',
       fullNameRequired: 'Please input your full name.',
-      projectNameRequired: 'Please input your project name.',
+      projectNameRequired: 'Please input your tenant name.',
       acceptTerms: 'You must accept our terms of service and privacy policy.',
       resetCodeMissing: 'Reset code is missing.',
       genericFailure: 'Uh oh! Something went wrong.',
@@ -1204,7 +1214,7 @@ const translations = {
       unavailable: 'Single sign-on is not available for this workspace.',
       continueWith: 'Continue with {{name}}',
       error: {
-        accessDenied: "You don't have access to this project yet. Ask an admin to invite you.",
+        accessDenied: "You don't have access to this tenant yet. Ask an admin to invite you.",
         failed: 'Single sign-on failed. Please try again.',
       },
     },
@@ -1256,8 +1266,8 @@ const translations = {
       firstNamePlaceholder: 'Enter your first name',
       lastNamePlaceholder: 'Enter your last name',
       emailLabel: 'Email',
-      projectNameLabel: 'Project name',
-      projectNamePlaceholder: 'Enter your project name',
+      projectNameLabel: 'Tenant name',
+      projectNamePlaceholder: 'Enter your tenant name',
       passwordLabel: 'Password',
       passwordPlaceholder: 'Pick a strong password',
       acceptTermsPrefix: "I accept Usertour's",
@@ -1303,17 +1313,17 @@ const translations = {
     },
     selectProject: {
       empty: {
-        title: 'Create your project',
+        title: 'Create your tenant',
         description:
-          "You don't belong to a project yet. Create one to get started — you can invite teammates from settings later.",
-        nameLabel: 'Project name',
-        namePlaceholder: 'Enter your project name',
-        nameRequired: 'Please enter your project name.',
-        createButton: 'Create project',
+          "You don't belong to a tenant yet. Create one to get started — you can invite teammates from settings later.",
+        nameLabel: 'Tenant name',
+        namePlaceholder: 'Enter your tenant name',
+        nameRequired: 'Please enter your tenant name.',
+        createButton: 'Create tenant',
       },
       list: {
-        title: 'Pick a project',
-        description: 'Choose which project to open.',
+        title: 'Pick a tenant',
+        description: 'Choose which tenant to open.',
       },
       signOut: 'Log in as a different account',
     },
@@ -1444,11 +1454,11 @@ const translations = {
   userNav: {
     userMenu: 'User menu',
     systemAdmin: 'System Admin',
-    myProjects: 'My Projects',
-    currentProject: 'CURRENT PROJECT',
-    otherProjects: 'OTHER PROJECTS',
+    myProjects: 'My Tenants',
+    currentProject: 'CURRENT TENANT',
+    otherProjects: 'OTHER TENANTS',
     logout: 'Log out',
-    switchProjectFailed: 'Switch project failed',
+    switchProjectFailed: 'Switch tenant failed',
   },
   users: {
     actions: {
@@ -2621,7 +2631,7 @@ const translations = {
       toast: {
         success: 'Theme created successfully',
         createFailed: 'Create theme failed.',
-        projectMissing: 'Project not found. Please refresh the page.',
+        projectMissing: 'Tenant not found. Please refresh the page.',
       },
     },
     listHeader: {

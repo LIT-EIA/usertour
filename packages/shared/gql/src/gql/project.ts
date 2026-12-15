@@ -9,6 +9,25 @@ export const updateProjectName = gql`
   }
 `;
 
+export const listTenants = gql`
+  query listTenants {
+    listTenants {
+      id
+      name
+      createdAt
+    }
+  }
+`;
+
+export const createTenant = gql`
+  mutation createTenant($name: String!) {
+    createTenant(data: { name: $name }) {
+      id
+      name
+    }
+  }
+`;
+
 export const getProjectLicenseInfo = gql`
   query GetProjectLicenseInfo($projectId: String!) {
     getProjectLicenseInfo(projectId: $projectId) {

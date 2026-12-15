@@ -10,7 +10,6 @@ const contentTabKeys: Record<string, string> = {
 };
 
 const settingsKeys: Record<string, string> = {
-  companies: 'settings.nav.sections.general',
   themes: 'settings.nav.sections.themes',
   environments: 'settings.nav.sections.environments',
   attributes: 'settings.nav.sections.attributes',
@@ -22,6 +21,7 @@ const settingsKeys: Record<string, string> = {
   account: 'settings.nav.sections.account',
   api: 'settings.nav.sections.api',
   integrations: 'settings.nav.sections.integrations',
+  tenants: 'settings.nav.sections.tenants',
 };
 
 const contentTypeTitle = (t: TFunction, contentType?: string) =>

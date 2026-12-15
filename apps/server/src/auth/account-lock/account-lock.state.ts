@@ -53,7 +53,7 @@ export type LockEvent =
   | { type: 'RESET_REQUESTED' }
   /** Password reset by code completed. */
   | { type: 'RESET_COMPLETED' }
-  /** Unlock by a project Owner. */
+  /** Unlock by a tenant Admin or Super Admin. */
   | { type: 'ADMIN_UNLOCK' }
   /** OAuth (GitHub/Google) login. */
   | { type: 'OAUTH_LOGIN' };

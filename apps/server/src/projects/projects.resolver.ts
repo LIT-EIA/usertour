@@ -6,31 +6,37 @@ import { ProjectsService } from './projects.service';
 import { UserEntity } from '@/common/decorators/user.decorator';
 import { User } from '@/users/models/user.model';
 import { ProjectsGuard } from './projects.guard';
-import { Roles } from '@/common/decorators/roles.decorator';
-import { RolesScopeEnum } from '@/common/decorators/roles.decorator';
+import { SuperAdminGuard } from './super-admin.guard';
+import { CreateProjectInput } from './dto/createProject.input';
+import { SUPER_ADMIN_ROLES, Roles } from '@/common/decorators/roles.decorator';
 
+/** A project is a tenant. Only Super Admins create, rename or license tenants. */
 @Resolver(() => Project)
 export class ProjectsResolver {
   constructor(private projectsService: ProjectsService) {}
 
   @Query(() => LicenseInfo, { nullable: true })
   @UseGuards(ProjectsGuard)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(SUPER_ADMIN_ROLES)
   async getProjectLicenseInfo(@Args('projectId') projectId: string) {
     return this.projectsService.getProjectLicenseInfo(projectId);
   }
 
-  // @Mutation(() => Project)
-  // async createProject(
-  //   @UserEntity() user: User,
-  //   @Args("data") newData: CreateProjectInput
-  // ) {
-  //   return this.projectsService.createProject(user.id, newData);
-  // }
+  @Query(() => [Project])
+  @UseGuards(SuperAdminGuard)
+  async listTenants() {
+    return this.projectsService.listTenants();
+  }
+
+  @Mutation(() => Project)
+  @UseGuards(SuperAdminGuard)
+  async createTenant(@Args('data') data: CreateProjectInput) {
+    return this.projectsService.createTenant(data);
+  }
 
   @Mutation(() => Project)
   @UseGuards(ProjectsGuard)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(SUPER_ADMIN_ROLES)
   async updateProjectName(
     @UserEntity() user: User,
     @Args('projectId') projectId: string,
@@ -41,7 +47,7 @@ export class ProjectsResolver {
 
   @Mutation(() => Project)
   @UseGuards(ProjectsGuard)
-  @Roles([RolesScopeEnum.OWNER])
+  @Roles(SUPER_ADMIN_ROLES)
   async updateProjectLicense(
     @UserEntity() user: User,
     @Args('projectId') projectId: string,
