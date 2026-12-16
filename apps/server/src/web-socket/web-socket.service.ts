@@ -89,8 +89,8 @@ export class WebSocketService {
       return await this.getCloudConfig(environment);
     } catch (error) {
       this.logger.error({
-        message: `Error getting config: ${error.message}`,
-        stack: error.stack,
+        msg: 'Error getting config',
+        err: error,
         body,
       });
       return {
@@ -326,8 +326,8 @@ export class WebSocketService {
       return processedContents.filter(Boolean);
     } catch (error) {
       this.logger.error({
-        message: `Error in listContent: ${error.message}`,
-        stack: error.stack,
+        msg: 'Error in listContent',
+        err: error,
         body,
       });
       return [];
@@ -381,8 +381,8 @@ export class WebSocketService {
       return { ...data, items };
     } catch (error) {
       this.logger.error({
-        message: `Error in activedChecklistConditions: ${error.message}`,
-        stack: error.stack,
+        msg: 'Error in activedChecklistConditions',
+        err: error,
         data,
         environment,
         attributes,
@@ -430,8 +430,8 @@ export class WebSocketService {
       return stepsData;
     } catch (error) {
       this.logger.error({
-        message: `Error in activedStepTriggers: ${error.message}`,
-        stack: error.stack,
+        msg: 'Error in activedStepTriggers',
+        err: error,
         steps,
         environment,
         attributes,
@@ -486,8 +486,8 @@ export class WebSocketService {
       return conditions;
     } catch (error) {
       this.logger.error({
-        message: `Error in activedRulesConditions: ${error.message}`,
-        stack: error.stack,
+        msg: 'Error in activedRulesConditions',
+        err: error,
         rulesConditions,
         environment,
         attributes,
@@ -1651,8 +1651,8 @@ export class WebSocketService {
       };
     } catch (error) {
       this.logger.error({
-        message: `Error getting project settings: ${error.message}`,
-        stack: error.stack,
+        msg: 'Error getting project settings',
+        err: error,
         body,
       });
 

@@ -81,7 +81,6 @@ export class AuthResolver {
     );
     // `in` narrows the union even without strictNullChecks.
     if (!('tokens' in outcome)) {
-      this.logger.log(`Password OK, MFA code required for email: ${email}`);
       return { mfaRequired: true, mfaToken: outcome.mfaToken };
     }
     this.logger.log(`Login successful for email: ${email}`);

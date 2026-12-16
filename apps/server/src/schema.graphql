@@ -769,7 +769,7 @@ type Mutation {
   restoreContentVersion(data: VersionIdInput!): Version!
   setDefaultLocalization(id: String!): Localization!
   setDefaultTheme(themeId: String!): Theme!
-  signup(data: SignupInput!): LoginResult!
+  signup(data: SignupInput!): Auth!
   unlockTeamMember(data: UnlockTeamMemberInput!): Boolean!
   unpublishedContentVersion(data: ContentIdInput!): Common!
   updateAttribute(data: UpdateAttributeInput!): Attribute!
@@ -1208,9 +1208,7 @@ type UserOnProject {
   updatedAt: DateTime!
   user: User
 
-  """
-  Lock state of the member, only set by getTeamMembers (tenant Admins and Super Admins)
-  """
+  """Lock state of the member, only set by getTeamMembers (Owners only)"""
   userLockState: LockState
 }
 

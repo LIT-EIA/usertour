@@ -31,8 +31,8 @@ import { LoggerModule } from 'nestjs-pino';
 import { OpenAPIModule } from './openapi/openapi.module';
 import { IntegrationModule } from './integration/integration.module';
 import { LicenseModule } from './license/license.module';
-import { loggingMiddleware } from 'nestjs-prisma';
-import { Logger } from '@nestjs/common';
+import { createLoggerParams } from './common/logger/logger.params';
+import { prismaLoggingMiddleware } from './common/logger/prisma-logging.middleware';
 
 @Module({
   imports: [
@@ -47,34 +47,12 @@ import { Logger } from '@nestjs/common';
       prismaServiceOptions: {
         middlewares: [
           // Conditionally enable Prisma logging based on environment variable
-          ...(process.env.ENABLE_PRISMA_LOGGING === 'true'
-            ? [
-                loggingMiddleware({
-                  logger: new Logger('PrismaMiddleware'),
-                  logLevel: 'log',
-                }),
-              ]
-            : []),
+          ...(process.env.ENABLE_PRISMA_LOGGING === 'true' ? [prismaLoggingMiddleware()] : []),
         ],
       },
     }),
     LoggerModule.forRootAsync({
-      useFactory: () => ({
-        pinoHttp: {
-          redact: {
-            paths: ['pid', 'hostname', 'req.headers'],
-            remove: true,
-          },
-          autoLogging: false,
-          genReqId: () => undefined,
-          customSuccessObject: (req) => ({
-            env: process.env.NODE_ENV,
-            uid: (req as any).user?.id || 'anonymous',
-          }),
-          level: 'debug',
-          transport: process.env.NODE_ENV !== 'production' ? { target: 'pino-pretty' } : undefined,
-        },
-      }),
+      useFactory: createLoggerParams,
     }),
     BullModule.forRootAsync({
       imports: [ConfigModule],

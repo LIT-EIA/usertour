@@ -2,7 +2,7 @@ import { Common } from '@/auth/models/common.model';
 import { EDITOR_ROLES, MEMBER_ROLES, Roles } from '@/common/decorators/roles.decorator';
 import { PaginationArgs } from '@/common/pagination/pagination.args';
 import { findManyCursorConnection } from '@devoxa/prisma-relay-cursor-connection';
-import { UseGuards } from '@nestjs/common';
+import { Logger, UseGuards } from '@nestjs/common';
 import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { PrismaService } from 'nestjs-prisma';
 import { ContentIdArgs } from './args/content-id.args';
@@ -30,6 +30,8 @@ import { Version } from './models/version.model';
 @Resolver(() => Content)
 @UseGuards(ContentGuard)
 export class ContentResolver {
+  private readonly logger = new Logger(ContentResolver.name);
+
   constructor(
     private contentService: ContentService,
     private prisma: PrismaService,
@@ -237,8 +239,8 @@ export class ContentResolver {
           }),
         { first, last, before, after },
       );
-    } catch (error) {
-      console.log(error);
+    } catch (err) {
+      this.logger.error({ err, msg: 'Failed to list content' });
     }
   }
 
