@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
@@ -37,9 +38,10 @@ export class RedisIoAdapter extends IoAdapter {
 
     const server = super.createIOServer(port, serverOptions);
 
+    // Headers carry cookies and tokens: log only where the connection came from.
+    const logger = new Logger('SocketIO');
     server.on('connection', (socket) => {
-      console.log('New connection from origin:', socket.handshake.headers.origin);
-      console.log('Request headers:', socket.handshake.headers);
+      logger.debug(`New connection from ${socket.handshake.headers.origin ?? 'unknown origin'}`);
     });
 
     server.adapter(this.adapterConstructor);
