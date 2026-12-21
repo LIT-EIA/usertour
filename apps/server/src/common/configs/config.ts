@@ -1,14 +1,29 @@
 import type { Config } from './config.interface';
 
-const jwtSecret = process.env.JWT_SECRET;
-const jwtRefreshSecret = process.env.JWT_REFRESH_SECRET;
+/** Shortest accepted token signing secret: 32 characters, e.g. `openssl rand -hex 32` gives 64. */
+const MIN_JWT_SECRET_LENGTH = 32;
 
-if (!jwtSecret) {
-  throw new Error('JWT_SECRET environment variable is required');
-}
+/** Read a token signing secret; refuse to start without a strong one (no default, no placeholder). */
+const requireJwtSecret = (name: string): string => {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(
+      `${name} environment variable is required (generate one with: openssl rand -hex 32)`,
+    );
+  }
+  if (value.length < MIN_JWT_SECRET_LENGTH) {
+    throw new Error(
+      `${name} must be at least ${MIN_JWT_SECRET_LENGTH} characters (generate one with: openssl rand -hex 32)`,
+    );
+  }
+  return value;
+};
 
-if (!jwtRefreshSecret) {
-  throw new Error('JWT_REFRESH_SECRET environment variable is required');
+const jwtSecret = requireJwtSecret('JWT_SECRET');
+const jwtRefreshSecret = requireJwtSecret('JWT_REFRESH_SECRET');
+
+if (jwtSecret === jwtRefreshSecret) {
+  throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must be different');
 }
 
 const config: Config = {

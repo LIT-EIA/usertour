@@ -438,7 +438,7 @@ export class AuthService {
       await this.passwordService
         .validatePassword(password, await this.getDummyPasswordHash())
         .catch(() => false);
-      this.logger.log(`Login refused: no account for ${email}`);
+      this.logger.log('Login refused: no account for this email');
       throw new InvalidCredentialsError();
     }
 
@@ -582,7 +582,7 @@ export class AuthService {
     // whether the account is locked.
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
-      this.logger.log(`Password reset requested for unknown email ${email}`);
+      this.logger.log('Password reset requested for an unknown email');
       return { success: true };
     }
 

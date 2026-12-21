@@ -291,7 +291,7 @@ export class AccountLockService {
     };
     for (const notice of notices) {
       // TODO(email): notify the user by email that their account was ${notice}.
-      this.logger.log(`Account of ${user.email} (user ${user.id}) ${messages[notice]}`);
+      this.logger.log(`Account of user ${user.id} ${messages[notice]}`);
     }
   }
 }

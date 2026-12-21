@@ -82,7 +82,7 @@ export class AuthResolver {
     if (!('tokens' in outcome)) {
       return { mfaRequired: true, mfaToken: outcome.mfaToken };
     }
-    this.logger.log(`Login successful for email: ${email}`);
+    this.logger.log(`Login successful for user: ${outcome.tokens.uid}`);
     return this.startSession(context.res, outcome.tokens);
   }
 

@@ -297,7 +297,8 @@ async function main() {
     },
   });
 
-  console.log('Initial user created:', { user1 });
+  // Only the id: the email and the password hash stay out of the logs.
+  console.log(`Initial user created: ${user1.id}`);
 }
 
 main()
