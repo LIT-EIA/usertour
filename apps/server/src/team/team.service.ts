@@ -1,8 +1,15 @@
 import { ParamsError, TeamMemberLimitError } from '@/common/errors';
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
+import type { Invite } from '@prisma/client';
 import { PrismaService } from 'nestjs-prisma';
 import { ConfigService } from '@nestjs/config';
+import { MailService } from '@/common/mail/mail.service';
+import type { MailPersonalisationMap } from '@/common/mail/mail.types';
+import { formatFullName, normalizeNamePart } from '@/utils/person-name';
+import type { PersonName } from '@/utils/person-name';
+import type { InviteTeamMemberInput } from './dto/member.input';
+import { AccountLockService } from '@/auth/account-lock/account-lock.service';
 
 @Injectable()
 export class TeamService {
@@ -10,14 +17,34 @@ export class TeamService {
   constructor(
     private prisma: PrismaService,
     private configService: ConfigService,
+    private accountLockService: AccountLockService,
+    private mailService: MailService,
   ) {}
 
   async getTeamMembers(projectId: string) {
-    return await this.prisma.userOnProject.findMany({
+    const members = await this.prisma.userOnProject.findMany({
       where: { projectId },
       include: { user: true },
       orderBy: { createdAt: 'desc' },
     });
+    // Only Owners can list members, so exposing the lock state here is safe.
+    return members.map((member) => ({ ...member, userLockState: member.user?.lockState }));
+  }
+
+  /**
+   * Unlock a member (rule 7): clears every lockout counter and lock, including a hard-lock.
+   * The caller must be an Owner of `projectId` (checked by TeamGuard) and the user a member.
+   */
+  async unlockTeamMember(actorId: string, userId: string, projectId: string) {
+    const userOnProject = await this.prisma.userOnProject.findFirst({
+      where: { userId, projectId },
+    });
+    if (!userOnProject) {
+      throw new ParamsError();
+    }
+
+    await this.accountLockService.apply(userId, { type: 'ADMIN_UNLOCK' });
+    this.logger.log(`User ${userId} unlocked by Owner ${actorId} of project ${projectId}`);
   }
 
   async getInvites(projectId: string) {
@@ -136,7 +163,7 @@ export class TeamService {
     senderUserId: string,
     email: string,
     projectId: string,
-    name: string,
+    { firstName, lastName }: Pick<InviteTeamMemberInput, 'firstName' | 'lastName'>,
     role: Role,
   ) {
     if (role === Role.OWNER) {
@@ -156,30 +183,49 @@ export class TeamService {
     // validate team member limit
     await this.validateTeamMemberLimit(projectId, project.subscriptionId);
 
-    const result = await this.prisma.invite.create({
+    const invite = await this.prisma.invite.create({
       data: {
         email,
-        name,
+        firstName: firstName.trim(),
+        lastName: normalizeNamePart(lastName) ?? '',
         role,
         projectId,
         userId: sender.id,
       },
     });
-    await this.sendInviteEmail(result.code, email, sender.name);
+
+    try {
+      await this.sendInviteEmail({
+        code: invite.code,
+        email,
+        firstName: invite.firstName,
+        inviterName: formatInviter(sender),
+        teamName: project.name,
+      });
+    } catch (error) {
+      // Drop the invite if the email failed; the inviter can retry.
+      await this.prisma.invite.update({ where: { id: invite.id }, data: { deleted: true } });
+      throw error;
+    }
   }
 
-  async sendEmail(data: unknown) {
-    console.log(data);
-  }
-
-  async sendInviteEmail(code: string, email: string, fromUserName: string) {
-    const url = `${this.configService.get('app.homepageUrl')}/auth/invite/${code}`;
-
-    return await this.sendEmail({
-      from: this.configService.get('auth.email.sender'), // sender address
-      to: email, // list of receivers
-      subject: `${fromUserName} invited you to Usertour`, // Subject line
-      data: { url: url }, // html body
+  async sendInviteEmail({
+    code,
+    email,
+    firstName,
+    inviterName,
+    teamName,
+  }: Pick<Invite, 'code' | 'email' | 'firstName'> &
+    Pick<MailPersonalisationMap['teamInvite'], 'inviterName' | 'teamName'>): Promise<void> {
+    await this.mailService.send({
+      to: email,
+      template: 'teamInvite',
+      personalisation: {
+        firstName,
+        inviterName,
+        teamName,
+        url: `/auth/invite/${code}`,
+      },
     });
   }
 
@@ -239,3 +285,13 @@ export class TeamService {
     });
   }
 }
+
+/** "Full Name (email)", or whichever part exists. */
+const formatInviter = (sender: PersonName & { email: string | null }): string => {
+  const fullName = formatFullName(sender);
+  const email = sender.email ?? '';
+  if (fullName && email) {
+    return `${fullName} (${email})`;
+  }
+  return fullName || email;
+};

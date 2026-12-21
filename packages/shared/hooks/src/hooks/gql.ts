@@ -32,7 +32,10 @@ import {
   querySessionDetail,
   querySessionsByExternalId,
   removeTeamMember,
+  resendMfaCode,
   signUp,
+  unlockTeamMember,
+  verifyMfaCode,
   updateContent,
   updateContentVersion,
   updateSegment,
@@ -226,6 +229,7 @@ export const useQueryTeamMemberListQuery = (projectId: string) => {
       email: item.user.email,
       role: item.role,
       logo: item.user.logo,
+      lockState: item.userLockState ?? undefined,
       isInvite: false,
       createdAt: item.createdAt,
     })) ?? [];
@@ -255,12 +259,12 @@ export const useInviteTeamMemberMutation = () => {
   const [inviteTeamMember, { loading, error }] = useMutation(inviteTeamMemberMutation);
   const invoke = async (
     projectId: string,
-    name: string,
+    { firstName, lastName }: { firstName: string; lastName?: string },
     email: string,
     role: string,
   ): Promise<boolean> => {
     const response = await inviteTeamMember({
-      variables: { projectId, name, email, role },
+      variables: { projectId, firstName, lastName, email, role },
     });
     return !!response.data?.inviteTeamMember;
   };
@@ -298,6 +302,16 @@ export const useChangeTeamMemberRoleMutation = () => {
   return { invoke, loading, error };
 };
 
+export const useUnlockTeamMemberMutation = () => {
+  const [mutation, { loading, error }] = useMutation(unlockTeamMember);
+  const invoke = async (projectId: string, userId: string): Promise<boolean> => {
+    const response = await mutation({ variables: { projectId, userId } });
+    return !!response.data?.unlockTeamMember;
+  };
+
+  return { invoke, loading, error };
+};
+
 export const useGetInviteQuery = (inviteId: string) => {
   const { data, loading, error } = useQuery(getInvite, {
     variables: { inviteId },
@@ -325,10 +339,39 @@ export const useLoginMutation = () => {
   return { invoke, loading, error };
 };
 
+export type LoginResult = {
+  mfaRequired: boolean;
+  mfaToken?: string | null;
+  redirectUrl?: string | null;
+};
+
+export const useVerifyMfaCodeMutation = () => {
+  const [mutation, { loading, error }] = useMutation(verifyMfaCode);
+  const invoke = async (
+    mfaToken: string,
+    code: string,
+    rememberDevice = false,
+  ): Promise<LoginResult | undefined> => {
+    const response = await mutation({ variables: { mfaToken, code, rememberDevice } });
+    return response.data?.verifyMfaCode;
+  };
+  return { invoke, loading, error };
+};
+
+export const useResendMfaCodeMutation = () => {
+  const [mutation, { loading, error }] = useMutation(resendMfaCode);
+  const invoke = async (mfaToken: string): Promise<boolean> => {
+    const response = await mutation({ variables: { mfaToken } });
+    return !!response.data?.resendMfaCode?.success;
+  };
+  return { invoke, loading, error };
+};
+
 export type SignupMutationVariables = {
   code: string;
   password: string;
-  userName: string;
+  firstName: string;
+  lastName?: string;
   companyName?: string;
   isInvite: boolean;
 };

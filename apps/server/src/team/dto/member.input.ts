@@ -16,7 +16,11 @@ export class InviteTeamMemberInput {
 
   @Field(() => String, { nullable: false })
   @IsNotEmpty()
-  name: string;
+  firstName: string;
+
+  @Field(() => String, { nullable: false })
+  @IsNotEmpty()
+  lastName: string;
 
   @Field(() => Role, { nullable: false })
   @IsNotEmpty()
@@ -73,4 +77,15 @@ export class ActiveUserProjectInput {
   @Field(() => String, { nullable: false })
   @IsNotEmpty()
   projectId: string;
+}
+
+@InputType()
+export class UnlockTeamMemberInput {
+  @Field(() => String, { nullable: false })
+  @IsNotEmpty()
+  projectId: string;
+
+  @Field(() => String, { nullable: false })
+  @IsNotEmpty()
+  userId: string;
 }

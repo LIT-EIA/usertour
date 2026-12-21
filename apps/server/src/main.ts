@@ -1,4 +1,4 @@
-import { ValidationPipe } from '@nestjs/common';
+import { Logger as NestLogger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -18,24 +18,27 @@ import { setTraceID } from './utils/middleware/set-trace-id';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
-    bufferLogs: false,
+    bufferLogs: true,
   });
 
   app.enableShutdownHooks();
 
   // Use pino logger
   app.useLogger(app.get(Logger));
+  app.flushLogs();
 
   // Catch all exceptions
   // app.useGlobalFilters(new AllExceptionsFilter());
 
   // Add error handlers
+  const processLogger = new NestLogger('Process');
   process.on('uncaughtException', (err) => {
-    console.error('Uncaught Exception:', err);
+    processLogger.error({ err, msg: 'Uncaught exception' });
   });
 
-  process.on('unhandledRejection', (err) => {
-    console.error('Unhandled Rejection:', err);
+  process.on('unhandledRejection', (reason) => {
+    const err = reason instanceof Error ? reason : new Error(String(reason));
+    processLogger.error({ err, msg: 'Unhandled rejection' });
   });
 
   // Validation
@@ -87,7 +90,8 @@ async function bootstrap() {
   startTracer();
 
   await app.listen(configService.get('nest.port'));
-  console.log(`Application is running on: ${await app.getUrl()}`);
+
+  new NestLogger('NestApplication').log(`Application is running on: ${await app.getUrl()}`);
 }
 
 bootstrap();

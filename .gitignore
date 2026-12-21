@@ -15,6 +15,8 @@ build
 
 # other
 dist
+# stray GraphQL schema written by servers started from the repo root before the path fix
+/src/schema.graphql
 
 # misc
 .DS_Store
@@ -37,6 +39,10 @@ yarn-error.log*
 
 # cache
 apps/server/node-compile-cache/**/**/**
+
+# password blocklist
+apps/server/src/auth/data/blocklist.json
+
 # turbo
 .turbo
 

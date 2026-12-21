@@ -1,5 +1,4 @@
 import { SegmentBizType, SegmentDataType } from '@/biz/models/segment.model';
-import compileEmailTemplate from '@/common/email/compile-email-template';
 import { initialization, initializationThemes } from '@/common/initialization/initialization';
 import { Injectable, Logger } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
@@ -10,25 +9,34 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from 'nestjs-prisma';
 import { SignupInput } from './dto/signup.input';
 import { Common } from './models/common.model';
-import { Profile } from 'passport-google-oauth20';
 import { CookieOptions, Response } from 'express';
 import { TokenData } from './dto/auth.dto';
+import type { JwtDto } from './dto/jwt.dto';
 import { PasswordService } from './password.service';
-import { createTransport } from 'nodemailer';
-import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, UID_COOKIE } from '@/utils/cookie';
+import {
+  ACCESS_TOKEN_COOKIE,
+  MFA_TRUST_COOKIE,
+  REFRESH_TOKEN_COOKIE,
+  UID_COOKIE,
+} from '@/utils/cookie';
 import { omit } from '@/utils/typesafe';
+import { namePersonalisation, normalizeNamePart } from '@/utils/person-name';
+import type { PersonName } from '@/utils/person-name';
 import ms from 'ms';
 import { AuthConfigItem } from './models/auth.model';
 import {
   AccountNotFoundError,
   AuthenticationExpiredError,
   EmailAlreadyRegistered,
+  InvalidCredentialsError,
+  InvalidMfaCodeError,
   InvalidVerificationSession,
-  OAuthError,
-  PasswordIncorrect,
+  MfaCodeNotSentError,
+  InviteOnlyError,
   UnknownError,
 } from '@/common/errors';
 import { TeamService } from '@/team/team.service';
+import { MailService } from '@/common/mail/mail.service';
 import { RolesScopeEnum } from '@/common/decorators/roles.decorator';
 import {
   QUEUE_SEND_MAGIC_LINK_EMAIL,
@@ -37,10 +45,27 @@ import {
 } from '@/common/consts/queen';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { AccountLockService } from './account-lock/account-lock.service';
+import { MFA_CODE_TTL_MS, MFA_TRUSTED_DEVICE_TTL_MS } from './account-lock/account-lock.state';
+
+/** `tokenType` claim of the MFA challenge token; `JwtStrategy` rejects it as an access token. */
+export const MFA_CHALLENGE_TOKEN_TYPE = 'mfa_challenge';
+
+interface MfaChallengePayload {
+  userId: string;
+  inviteCode?: string;
+  tokenType: string;
+}
+
+/** Password login step result: session tokens, or an MFA challenge when MFA is on. */
+export type LoginOutcome =
+  | { mfaRequired: false; tokens: TokenData }
+  | { mfaRequired: true; mfaToken: string };
 
 @Injectable()
 export class AuthService {
   private logger = new Logger(AuthService.name);
+  private dummyPasswordHash?: string;
 
   constructor(
     private readonly jwtService: JwtService,
@@ -48,23 +73,33 @@ export class AuthService {
     private readonly passwordService: PasswordService,
     private readonly configService: ConfigService,
     private readonly teamService: TeamService,
+    private readonly accountLockService: AccountLockService,
+    private readonly mailService: MailService,
     @InjectQueue(QUEUE_SEND_MAGIC_LINK_EMAIL) private emailQueue: Queue,
     @InjectQueue(QUEUE_SEND_RESET_PASSWORD_EMAIL) private resetPasswordQueue: Queue,
     @InjectQueue(QUEUE_INITIALIZE_PROJECT) private initializeProjectQueue: Queue,
   ) {}
 
+  /**
+   * Email/password is the only sign-in method since third-party sign-in was removed,
+   * so it is always enabled: a switch here could leave no way to sign in at all.
+   */
   getAuthConfig(): AuthConfigItem[] {
-    const items: AuthConfigItem[] = [];
-    if (this.configService.get('auth.email.enabled')) {
-      items.push({ provider: 'email' });
+    return [{ provider: 'email' }];
+  }
+
+  private isInviteOnly(): boolean {
+    return this.configService.get<boolean>('auth.inviteOnly') !== false;
+  }
+
+  /**
+   * Block every self-registration path when invite-only mode is on.
+   * Accounts may then only be created through `signup` with a valid team invite code.
+   */
+  private assertOpenRegistrationAllowed(): void {
+    if (this.isInviteOnly()) {
+      throw new InviteOnlyError();
     }
-    if (this.configService.get('auth.google.enabled')) {
-      items.push({ provider: 'google' });
-    }
-    if (this.configService.get('auth.github.enabled')) {
-      items.push({ provider: 'github' });
-    }
-    return items;
   }
 
   cookieOptions(key: string): CookieOptions {
@@ -96,6 +131,12 @@ export class AuthService {
           httpOnly: true,
           expires: new Date(Date.now() + ms(this.configService.get('auth.jwt.refreshExpiresIn'))),
         };
+      case MFA_TRUST_COOKIE:
+        return {
+          ...baseOptions,
+          httpOnly: true,
+          expires: new Date(Date.now() + MFA_TRUSTED_DEVICE_TTL_MS),
+        };
       default:
         return baseOptions;
     }
@@ -108,6 +149,11 @@ export class AuthService {
       .cookie(REFRESH_TOKEN_COOKIE, refreshToken, this.cookieOptions(REFRESH_TOKEN_COOKIE));
   }
 
+  /** Remember this browser for MFA (rule 12). Not cleared on logout, on purpose. */
+  setMfaTrustCookie(res: Response, token: string) {
+    return res.cookie(MFA_TRUST_COOKIE, token, this.cookieOptions(MFA_TRUST_COOKIE));
+  }
+
   clearAuthCookie(res: Response) {
     const clearOptions = omit(this.cookieOptions(UID_COOKIE), ['expires']);
 
@@ -117,117 +163,10 @@ export class AuthService {
       .clearCookie(REFRESH_TOKEN_COOKIE, clearOptions);
   }
 
-  async oauthValidate(
-    accessToken: string,
-    refreshToken: string,
-    profile: Profile,
-    inviteCode?: string,
-  ) {
-    this.logger.log(
-      `oauth accessToken: ${accessToken}, refreshToken: ${refreshToken}, profile: ${JSON.stringify(
-        profile,
-      )}, inviteCode: ${inviteCode}`,
-    );
-    const { provider, id, emails, displayName, photos } = profile;
-
-    // Check if there is an authentication account record
-    const account = await this.prisma.account.findUnique({
-      where: {
-        provider_providerAccountId: {
-          provider,
-          providerAccountId: id,
-        },
-      },
-    });
-
-    // If there is an authentication account record and corresponding user, return directly
-    if (account) {
-      this.logger.log(`account found for provider ${provider}, account id: ${id}`);
-      const user = await this.prisma.user.findUnique({
-        where: { id: account.userId },
-      });
-      if (user) {
-        // inviteCode is not empty, join project
-        if (inviteCode) {
-          await this.joinProject(inviteCode, user.id);
-        }
-        return user;
-      }
-
-      this.logger.log(
-        `user ${account.userId} not found for provider ${provider} account id: ${id}`,
-      );
-    }
-
-    // oauth profile returns no email, this is invalid
-    if (emails?.length === 0) {
-      this.logger.warn('emails is empty, invalid oauth');
-      throw new OAuthError();
-    }
-    const email = emails[0].value;
-
-    // Return user if this email has been registered
-    const user = await this.prisma.user.findUnique({ where: { email } });
-    if (user) {
-      this.logger.log(`user ${user.id} already registered for email ${email}`);
-      // inviteCode is not empty, join project
-      if (inviteCode) {
-        await this.joinProject(inviteCode, user.id);
-      }
-      return user;
-    }
-
-    // download avatar if profile photo exists
-    let avatar: string;
-    try {
-      if (photos?.length > 0) {
-        // avatar = (await this.miscService.dumpFileFromURL({ uid }, photos[0].value)).url;
-      }
-    } catch (e) {
-      this.logger.warn(`failed to download avatar: ${e}`);
-    }
-
-    return await this.prisma.$transaction(async (tx) => {
-      const newUser = await tx.user.create({
-        data: {
-          name: displayName || email,
-          email,
-          avatarUrl: avatar,
-          emailVerified: new Date(),
-        },
-      });
-
-      this.logger.log(`user created: ${newUser.id}`);
-
-      const newAccount = await tx.account.create({
-        data: {
-          type: 'oauth',
-          userId: newUser.id,
-          provider,
-          providerAccountId: id,
-          accessToken: accessToken,
-          refreshToken: refreshToken,
-        },
-      });
-      this.logger.log(`new account created for ${newAccount.id}`);
-
-      // inviteCode is not empty, join project
-      if (inviteCode) {
-        const invite = await this.teamService.getValidInviteByCode(inviteCode);
-        if (invite) {
-          await this.teamService.assignUserToProject(tx, newUser.id, invite.projectId, invite.role);
-          await this.teamService.deleteInvite(tx, inviteCode);
-        }
-      } else {
-        const project = await this.createProject(tx, 'Unnamed Project', newUser.id);
-        await initialization(tx, project.id);
-      }
-
-      return newUser;
-    });
-  }
-
-  private async generateRefreshToken(userId: string): Promise<string> {
+  /** Create a session: a refresh token whose `jti` is the session id (`sid`) of its access tokens. */
+  private async generateRefreshToken(
+    userId: string,
+  ): Promise<{ refreshToken: string; jti: string }> {
     const jti = randomBytes(32).toString('hex');
 
     // Create a standard JWT refresh token
@@ -253,7 +192,7 @@ export class AuthService {
       },
     });
 
-    return refreshToken;
+    return { refreshToken, jti };
   }
 
   async refreshAccessToken(refreshToken: string) {
@@ -286,14 +225,13 @@ export class AuthService {
   }
 
   async login(userId: string): Promise<TokenData> {
-    const payload = { userId };
+    const { refreshToken, jti } = await this.generateRefreshToken(userId);
+    // `sid` ties the access token to its session, so revoking the session ends it at once.
+    const payload: Pick<JwtDto, 'userId' | 'sid'> = { userId, sid: jti };
     const accessToken = this.jwtService.sign(payload, {
       secret: this.configService.get('auth.jwt.secret'),
       expiresIn: this.configService.get('auth.jwt.expiresIn'),
     });
-
-    // Generate refresh token
-    const refreshToken = await this.generateRefreshToken(userId);
 
     return {
       uid: userId,
@@ -309,7 +247,48 @@ export class AuthService {
     });
   }
 
+  /**
+   * Revoke every refresh token of the user except `currentRefreshToken` (the caller's session).
+   * If the current token is missing, invalid or someone else's, all of them are revoked.
+   */
+  async revokeOtherRefreshTokens(userId: string, currentRefreshToken?: string): Promise<void> {
+    const keepJti = this.sessionIdOf(userId, currentRefreshToken);
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, revoked: false, ...(keepJti ? { jti: { not: keepJti } } : {}) },
+      data: { revoked: true },
+    });
+  }
+
+  /**
+   * Log out one browser: revoke the session of `refreshToken`. If the token is missing, invalid
+   * or someone else's, every session of the user is revoked instead.
+   */
+  async revokeSession(userId: string, refreshToken?: string): Promise<void> {
+    const jti = this.sessionIdOf(userId, refreshToken);
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, revoked: false, ...(jti ? { jti } : {}) },
+      data: { revoked: true },
+    });
+  }
+
+  /** `jti` of a valid refresh token of `userId`, or undefined. */
+  private sessionIdOf(userId: string, refreshToken?: string): string | undefined {
+    if (!refreshToken) {
+      return undefined;
+    }
+    try {
+      const payload = this.jwtService.verify(refreshToken, {
+        secret: this.configService.get('auth.jwt.refreshSecret'),
+      });
+      return payload.userId === userId && payload.tokenType === 'refresh' ? payload.jti : undefined;
+    } catch (_) {
+      // Invalid or expired.
+      return undefined;
+    }
+  }
+
   async createMagicLink(email: string) {
+    this.assertOpenRegistrationAllowed();
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (user) {
       throw new EmailAlreadyRegistered();
@@ -329,6 +308,7 @@ export class AuthService {
   }
 
   async resendMargicLink(id: string) {
+    this.assertOpenRegistrationAllowed();
     const data = await this.prisma.register.findUnique({ where: { id } });
     if (!data) {
       throw new InvalidVerificationSession();
@@ -350,7 +330,7 @@ export class AuthService {
     if (!user) {
       throw new AccountNotFoundError();
     }
-    await this.sendResetPasswordEmail(sessionId, user.email, user.name);
+    await this.sendResetPasswordEmail(sessionId, user.email, user);
   }
 
   async addSendResetPasswordEmailJob(sessionId: string) {
@@ -378,10 +358,16 @@ export class AuthService {
   }
 
   async signup(payload: SignupInput): Promise<TokenData> {
-    const { code, userName, companyName, password, isInvite } = payload;
+    const { code, firstName, lastName, companyName, password, isInvite } = payload;
+
+    // Non-invite signup redeems a magic-link registration code: that is open registration.
+    if (!isInvite) {
+      this.assertOpenRegistrationAllowed();
+    }
 
     // Validate verification code
     const { email, projectId, role } = await this.validateSignupCode(code, isInvite);
+    this.passwordService.validateNewPassword(password);
 
     // Hash password
     const hashedPassword = await this.passwordService.hashPassword(password);
@@ -389,7 +375,7 @@ export class AuthService {
     try {
       const user = await this.prisma.$transaction(async (tx) => {
         // Create user and account
-        const user = await this.createUser(tx, userName, email, hashedPassword);
+        const user = await this.createUser(tx, { firstName, lastName }, email, hashedPassword);
         await this.createAccount(tx, 'email', user.id, 'email', email);
 
         // Handle project assignment
@@ -432,52 +418,180 @@ export class AuthService {
     };
   }
 
-  async emailLogin(email: string, password: string, inviteCode?: string): Promise<TokenData> {
+  /**
+   * Password login step. `trustedDeviceToken` is the "Remember this device" cookie: when it is a
+   * valid remembered device of this user, no MFA code is asked (rule 12).
+   */
+  async emailLogin(
+    email: string,
+    password: string,
+    inviteCode?: string,
+    trustedDeviceToken?: string,
+  ): Promise<LoginOutcome> {
     const user = await this.prisma.user.findUnique({
       where: { email },
-      include: { projects: true, accounts: true },
+      include: { accounts: true },
     });
 
     if (!user) {
-      throw new AccountNotFoundError();
+      // Spend the same hashing time as a real check so response time doesn't reveal the email.
+      await this.passwordService
+        .validatePassword(password, await this.getDummyPasswordHash())
+        .catch(() => false);
+      this.logger.log('Login refused: no account for this email');
+      throw new InvalidCredentialsError();
     }
 
-    if (user.projects.length === 0) {
-      const project = await this.createProject(this.prisma, 'Unnamed Project', user.id);
+    // Never accept the submitted password as a new one: users without a stored password
+    // (e.g. created by a removed OAuth provider) must set one through the password-reset flow.
+    const passwordValid = user.password
+      ? await this.passwordService.validatePassword(password, user.password).catch(() => false)
+      : false;
+
+    // Only a correct password reaches the trusted-device check; it never skips the password.
+    const mfaEnabled =
+      this.accountLockService.isMfaEnabled() &&
+      !(
+        passwordValid &&
+        (await this.accountLockService.isTrustedDevice(user.id, trustedDeviceToken))
+      );
+    const applied = await this.accountLockService.apply(
+      user.id,
+      passwordValid ? { type: 'PASSWORD_OK', mfaEnabled } : { type: 'PASSWORD_FAILED' },
+    );
+
+    if (applied?.outcome === 'ISSUE_MFA_CODE') {
+      return { mfaRequired: true, mfaToken: this.signMfaChallenge(user.id, inviteCode) };
+    }
+    if (applied?.outcome !== 'ALLOWED') {
+      this.logger.log(
+        `Login refused for user ${user.id}: ${passwordValid ? 'correct' : 'wrong'} password, account ${applied?.lockState}`,
+      );
+      throw new InvalidCredentialsError();
+    }
+
+    return { mfaRequired: false, tokens: await this.completeLogin(user.id, inviteCode) };
+  }
+
+  /**
+   * Second login step with MFA on: check the emailed code and return session tokens. With
+   * `rememberDevice`, also returns a trusted-device token for the cookie (rule 12).
+   */
+  async verifyMfaCode(
+    mfaToken: string,
+    code: string,
+    rememberDevice = false,
+  ): Promise<{ tokens: TokenData; trustedDeviceToken?: string }> {
+    const challenge = this.verifyMfaChallenge(mfaToken);
+    if (!challenge || !this.accountLockService.isMfaEnabled()) {
+      throw new InvalidMfaCodeError();
+    }
+
+    const applied = await this.accountLockService.apply(challenge.userId, (snapshot) => ({
+      type: 'MFA_SUBMIT',
+      codeMatches: this.accountLockService.mfaCodeMatches(snapshot.mfaCodeHash, code),
+    }));
+    if (applied?.outcome !== 'ALLOWED') {
+      this.logger.log(
+        `MFA code refused for user ${challenge.userId}: account ${applied?.lockState ?? 'missing'}`,
+      );
+      throw new InvalidMfaCodeError();
+    }
+
+    const tokens = await this.completeLogin(challenge.userId, challenge.inviteCode);
+    if (!rememberDevice) {
+      return { tokens };
+    }
+    const { token } = await this.accountLockService.trustDevice(challenge.userId);
+    return { tokens, trustedDeviceToken: token };
+  }
+
+  /** "Resend code" during the MFA step. Sending a new code invalidates the previous one. */
+  async resendMfaCode(mfaToken: string): Promise<Common> {
+    const challenge = this.verifyMfaChallenge(mfaToken);
+    if (!challenge || !this.accountLockService.isMfaEnabled()) {
+      throw new MfaCodeNotSentError();
+    }
+
+    const applied = await this.accountLockService.apply(challenge.userId, { type: 'MFA_RESEND' });
+    if (applied?.outcome !== 'ISSUE_MFA_CODE') {
+      this.logger.log(
+        `MFA code not resent for user ${challenge.userId}: account ${applied?.lockState ?? 'missing'}`,
+      );
+      throw new MfaCodeNotSentError();
+    }
+    return { success: true };
+  }
+
+  /** Side effects of a successful password login, then session tokens. */
+  private async completeLogin(userId: string, inviteCode?: string): Promise<TokenData> {
+    // Seeded/legacy users have no email account record yet; create it on first successful login.
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      include: { accounts: true },
+    });
+    if (!user.accounts.some((account) => account.provider === 'email')) {
+      await this.prisma.$transaction(async (tx) => {
+        await this.createAccount(tx, 'email', user.id, 'email', user.email);
+      });
+    }
+
+    const projectCount = await this.prisma.userOnProject.count({ where: { userId } });
+    if (projectCount === 0) {
+      const project = await this.createProject(this.prisma, 'Unnamed Project', userId);
       await initialization(this.prisma, project.id);
     }
 
     if (inviteCode) {
-      await this.joinProject(inviteCode, user.id);
+      await this.joinProject(inviteCode, userId);
     }
 
-    let hashedPassword: string = user.password;
-    if (user.accounts.length === 0) {
-      await this.prisma.$transaction(async (tx) => {
-        await this.createAccount(tx, 'email', user.id, 'email', user.email);
-        hashedPassword = await this.passwordService.hashPassword(password);
-        await tx.user.update({
-          data: {
-            password: hashedPassword,
-          },
-          where: { id: user.id },
-        });
+    return this.login(userId);
+  }
+
+  private signMfaChallenge(userId: string, inviteCode?: string): string {
+    return this.jwtService.sign(
+      { userId, inviteCode, tokenType: MFA_CHALLENGE_TOKEN_TYPE },
+      {
+        secret: this.configService.get('auth.jwt.secret'),
+        expiresIn: Math.floor(MFA_CODE_TTL_MS / 1000),
+      },
+    );
+  }
+
+  private verifyMfaChallenge(token: string): MfaChallengePayload | null {
+    try {
+      const payload = this.jwtService.verify<MfaChallengePayload>(token, {
+        secret: this.configService.get('auth.jwt.secret'),
       });
+      return payload.tokenType === MFA_CHALLENGE_TOKEN_TYPE && payload.userId ? payload : null;
+    } catch (_) {
+      return null;
     }
+  }
 
-    const passwordValid = await this.passwordService.validatePassword(password, hashedPassword);
-
-    if (!passwordValid) {
-      throw new PasswordIncorrect();
-    }
-
-    return this.login(user.id);
+  private async getDummyPasswordHash(): Promise<string> {
+    this.dummyPasswordHash ??= await this.passwordService.hashPassword(
+      randomBytes(16).toString('hex'),
+    );
+    return this.dummyPasswordHash;
   }
 
   async resetUserPassword(email: string): Promise<Common> {
+    // Always answer the same way so the response doesn't reveal whether the email exists or
+    // whether the account is locked.
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
-      throw new AccountNotFoundError();
+      this.logger.log('Password reset requested for an unknown email');
+      return { success: true };
+    }
+
+    const applied = await this.accountLockService.apply(user.id, { type: 'RESET_REQUESTED' });
+    if (applied?.outcome !== 'SEND_RESET_EMAIL') {
+      this.logger.log(
+        `Password reset email not sent for user ${user.id}: account ${applied?.lockState}`,
+      );
+      return { success: true };
     }
 
     try {
@@ -488,7 +602,8 @@ export class AuthService {
       });
       await this.addSendResetPasswordEmailJob(result.id);
       return { success: true };
-    } catch (_) {
+    } catch (e) {
+      this.logger.error(`Failed to send password reset email to user ${user.id}`, e);
       throw new UnknownError();
     }
   }
@@ -498,26 +613,56 @@ export class AuthService {
     if (!data) {
       throw new InvalidVerificationSession();
     }
-
-    const user = await this.prisma.user.findUnique({
-      where: { id: data.userId },
-    });
-    if (!user) {
-      throw new AccountNotFoundError();
-    }
-
-    try {
-      const hashedPassword = await this.passwordService.hashPassword(password);
-      await this.prisma.user.update({
-        data: {
-          password: hashedPassword,
+    this.passwordService.validateNewPassword(password);
+    const hashedPassword = await this.passwordService.hashPassword(password);
+    const applied = await this.accountLockService.apply(
+      data.userId,
+      { type: 'RESET_COMPLETED' },
+      {
+        onAllowed: async (tx) => {
+          await tx.user.update({ data: { password: hashedPassword }, where: { id: data.userId } });
+          // Reset codes are single use; any other outstanding one is void too.
+          await tx.code.deleteMany({ where: { userId: data.userId } });
+          // Rule 6a: no current session on an unauthenticated change, so revoke all of them.
+          await tx.refreshToken.updateMany({
+            where: { userId: data.userId, revoked: false },
+            data: { revoked: true },
+          });
         },
-        where: { id: user.id },
-      });
-      return { success: true };
-    } catch (_) {
-      throw new UnknownError();
+      },
+    );
+
+    if (applied?.outcome !== 'ALLOWED') {
+      // Hard-locked (or missing) users get the same answer as an invalid reset link.
+      this.logger.log(
+        `Password reset refused for user ${data.userId}: account ${applied?.lockState}`,
+      );
+      throw new InvalidVerificationSession();
     }
+    return { success: true };
+  }
+
+  /**
+   * User of an access token, or null when its session was revoked (logout, password change or
+   * reset) or expired. Tokens without `sid` predate session binding and are refused.
+   */
+  async validateAccessToken({ userId, sid }: Pick<JwtDto, 'userId' | 'sid'>): Promise<User | null> {
+    if (!sid) {
+      return null;
+    }
+    const session = await this.prisma.refreshToken.findUnique({
+      where: { jti: sid },
+      include: { user: true },
+    });
+    if (
+      !session ||
+      session.revoked ||
+      session.userId !== userId ||
+      session.expiresAt.getTime() <= Date.now()
+    ) {
+      return null;
+    }
+    return session.user;
   }
 
   async validateUser(userId: string): Promise<User> {
@@ -529,56 +674,34 @@ export class AuthService {
     return await this.prisma.user.findUnique({ where: { id: userId } });
   }
 
-  async sendEmail(data: unknown) {
-    const transporter = createTransport({
-      host: this.configService.get('email.host'),
-      port: this.configService.get('email.port'),
-      secure: true,
-      auth: {
-        user: this.configService.get('email.user'),
-        pass: this.configService.get('email.pass'),
-      },
-    });
-    return await transporter.sendMail(data);
-  }
-
-  async sendMagicLinkEmail(code: string, email: string) {
-    const link = `${this.configService.get('app.homepageUrl')}/auth/registration/${code}`;
-    const template = await compileEmailTemplate({
-      fileName: 'verifyEmail.mjml',
-      data: {
-        name: 'test',
-        url: link,
-      },
-    });
-    return await this.sendEmail({
-      from: this.configService.get('auth.email.sender'), // sender address
-      to: email, // list of receivers
-      subject: 'Welcome to Usertour, verify your email', // Subject line
-      html: template, // html body
+  async sendMagicLinkEmail(code: string, email: string): Promise<void> {
+    // The provider template hardcodes the domain and appends ((url)).
+    await this.mailService.send({
+      to: email,
+      template: 'verifyEmail',
+      personalisation: { url: `/auth/registration/${code}` },
     });
   }
 
-  async sendResetPasswordEmail(id: string, email: string, name: string) {
-    const link = `${this.configService.get('app.homepageUrl')}/auth/password-reset/${id}`;
-    const resetData = {
-      name,
-      url: link,
-    };
-
-    console.log('Password Reset:', resetData);
-    return await this.sendEmail({
-      from: this.configService.get('auth.email.sender'), // sender address
-      to: email, // list of receivers
-      subject: 'Set up a new password for Usertour', // Subject line
-      html: resetData, // html body
+  async sendResetPasswordEmail(id: string, email: string, user: PersonName): Promise<void> {
+    // The provider template hardcodes the domain and appends ((url)).
+    await this.mailService.send({
+      to: email,
+      template: 'resetPassword',
+      personalisation: { ...namePersonalisation(user), url: `/auth/password-reset/${id}` },
     });
   }
 
-  async createUser(tx: Prisma.TransactionClient, name: string, email: string, password: string) {
+  async createUser(
+    tx: Prisma.TransactionClient,
+    { firstName, lastName }: Pick<SignupInput, 'firstName' | 'lastName'>,
+    email: string,
+    password: string,
+  ) {
     return await tx.user.create({
       data: {
-        name,
+        firstName: normalizeNamePart(firstName),
+        lastName: normalizeNamePart(lastName),
         email,
         password,
       },

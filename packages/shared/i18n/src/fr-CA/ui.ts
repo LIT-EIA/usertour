@@ -258,6 +258,7 @@ const translations = {
     },
     common: {
       save: 'Enregistrer',
+      saving: 'Enregistrement en cours...',
       submit: 'Soumettre',
       cancel: 'Annuler',
       delete: 'Supprimer',
@@ -286,8 +287,8 @@ const translations = {
     account: {
       profile: {
         title: 'Profil',
-        nameLabel: 'Nom',
-        namePlaceholder: 'Votre nom',
+        firstNamePlaceholder: 'Votre prénom',
+        lastNamePlaceholder: 'Votre nom de famille',
         successToast: 'Le nom du profil a été mis à jour avec succès',
       },
       email: {
@@ -430,6 +431,7 @@ const translations = {
           'Attributs inclus dans le schéma de données de cet événement. Par ex. « plan_name », « price ».',
         attributesPlaceholder: 'Sélectionner un attribut',
         addAttribute: 'Ajouter un attribut',
+        removeAttribute: 'Retirer {{name}}',
         descriptionTooltip:
           'Ajoutez ici toute information supplémentaire pour votre propre référence.',
       },
@@ -472,6 +474,45 @@ const translations = {
       upgrade: 'Mettre à niveau',
       upgradeLink: 'Mettre à niveau votre forfait',
       empty: 'Aucun environnement pour le moment.',
+      launcherFocus: {
+        menuItem: 'Réglages du focus des lanceurs',
+        title: 'Réglages du focus des lanceurs',
+        description:
+          "Comment les lanceurs dans les fenêtres modales de l'application hôte sont atteints au clavier.",
+        trapLabel: "Piège à focus des fenêtres modales de l'application hôte",
+        traps: {
+          auto: 'Automatique (par défaut)',
+          'focus-trap': 'Bibliothèque focus-trap',
+          radix: 'Radix FocusScope',
+          mui: 'MUI FocusTrap',
+          dojo: 'Boîtes de dialogue Dojo, ou un piège qui liste ses contrôles à chaque Tab',
+          cached: "Un piège qui liste ses contrôles à l'ouverture de la fenêtre",
+          carbon: 'Fenêtres modales Carbon',
+          slow: 'Fenêtres modales lentes ou animées',
+          'custom-adapter': "Adaptateur personnalisé dans l'application hôte",
+        },
+        trapHints: {
+          auto: 'Remet le focus sur le lanceur quand une fenêtre modale le saute. Fonctionne avec tous les pièges pris en charge.',
+          'focus-trap':
+            'Ce piège inclut le lanceur de lui-même\u00a0: aucune correction nécessaire.',
+          radix: 'Ce piège inclut le lanceur de lui-même\u00a0: aucune correction nécessaire.',
+          mui: 'Ce piège inclut le lanceur de lui-même\u00a0: aucune correction nécessaire.',
+          dojo: 'Ce piège inclut le lanceur de lui-même\u00a0: aucune correction nécessaire.',
+          cached: 'Remet le focus sur le lanceur une fois, juste après Tab.',
+          carbon:
+            'Remet le focus sur le lanceur, aussi quand la fenêtre modale déplace le focus de nouveau un instant plus tard.',
+          slow: 'Attend plus longtemps après Tab que la fenêtre modale déplace le focus.',
+          'custom-adapter':
+            "L'application hôte rend son piège à focus conscient du lanceur. Le SDK ne déplace pas le focus.",
+        },
+        timingTitle: 'Délais (facultatif)',
+        timingDescription: 'Laissez vide pour utiliser la valeur du piège choisi.',
+        tabWindowLabel: 'Fenêtre après Tab (ms)',
+        holdFocusLabel: 'Maintien du focus (ms)',
+        maxHoldCountLabel: 'Remettre au plus (fois)',
+        saveButton: 'Enregistrer les réglages',
+        saveFailure: "Échec de l'enregistrement des réglages du focus des lanceurs",
+      },
     },
     localizations: {
       title: 'Localisation',
@@ -555,6 +596,13 @@ const translations = {
       changeRoleMenuItem: 'Changer le rôle',
       transferOwnerMenuItem: 'Transférer la propriété',
       removeMenuItem: 'Retirer le membre',
+      unlockMenuItem: 'Déverrouiller le compte',
+      lockStates: {
+        SOFT: 'Verrouillé',
+        MFA_SOFT: 'Verrouillé (codes de vérification erronés)',
+        MFA_REQUEST: 'Verrouillé (trop de codes demandés)',
+        HARD: 'Verrouillé : déverrouillage requis',
+      },
       roles: {
         admin: 'Administrateur',
         viewer: 'Observateur',
@@ -562,13 +610,14 @@ const translations = {
       },
       invite: {
         title: "Inviter un membre de l'équipe",
-        nameLabel: 'Nom',
-        namePlaceholder: 'Entrez le nom du membre',
+        firstNamePlaceholder: 'Entrez le prénom du membre',
+        lastNamePlaceholder: 'Entrez le nom de famille du membre',
         emailLabel: 'Courriel',
         emailPlaceholder: 'Entrez le courriel du membre',
         roleLabel: 'Rôle',
         rolePlaceholder: 'Sélectionner un rôle',
         submit: "Envoyer l'invitation",
+        success: 'Envoyée avec succès.',
         failure: "Échec de l'envoi de l'invitation.",
         limitTitle: "Nombre maximal de membres d'équipe atteint",
         limitDescriptionPrefix:
@@ -599,6 +648,15 @@ const translations = {
         cancelButton: 'Annuler',
         confirmButton: 'Retirer le membre',
         failure: 'Échec du retrait du membre.',
+      },
+      unlock: {
+        title: 'Déverrouiller le compte',
+        description:
+          'Déverrouiller <strong>{{email}}</strong>? Cela efface toutes les tentatives de connexion, de code de vérification et de réinitialisation du mot de passe, afin que cette personne puisse se connecter de nouveau.',
+        cancelButton: 'Annuler',
+        confirmButton: 'Déverrouiller le compte',
+        success: 'Compte déverrouillé.',
+        failure: 'Échec du déverrouillage du compte.',
       },
       transferOwner: {
         title: 'Transférer la propriété du compte',
@@ -1162,7 +1220,7 @@ const translations = {
     errors: {
       invalidEmail: 'Veuillez entrer un courriel valide.',
       passwordRequired: 'Veuillez entrer votre mot de passe.',
-      passwordTooShort: 'Le mot de passe doit contenir au moins 8 caractères.',
+      passwordTooShort: 'Le mot de passe doit contenir au moins 12 caractères.',
       confirmPasswordRequired: 'Veuillez confirmer votre mot de passe.',
       repeatPasswordRequired: 'Veuillez entrer votre mot de passe à nouveau.',
       passwordsDoNotMatch: 'Les mots de passe ne correspondent pas.',
@@ -1173,12 +1231,6 @@ const translations = {
         "Vous devez accepter nos conditions d'utilisation et notre politique de confidentialité.",
       resetCodeMissing: 'Le code de réinitialisation est manquant.',
       genericFailure: 'Oups! Quelque chose a mal tourné.',
-    },
-    social: {
-      continueWithGoogle: 'Continuer avec Google',
-      continueWithGithub: 'Continuer avec Github',
-      signingIn: 'Connexion en cours...',
-      divider: 'Ou connectez-vous avec votre courriel',
     },
     sso: {
       title: 'Authentification unique',
@@ -1203,6 +1255,19 @@ const translations = {
       noAccountPrompt: 'Pas encore de compte?',
       signUpCta: "S'inscrire pour un essai gratuit",
     },
+    mfa: {
+      title: 'Vérifiez vos courriels',
+      description:
+        'Nous avons envoyé un code à 6 chiffres à votre adresse courriel. Entrez-le pour terminer la connexion. Le code est valide pendant 15 minutes.',
+      codeLabel: 'Code de vérification',
+      codePlaceholder: 'Entrez le code à 6 chiffres',
+      codeInvalid: 'Entrez le code à 6 chiffres reçu par courriel.',
+      rememberDevice: 'Ne plus demander de code sur cet appareil pendant 30 jours',
+      submitButton: 'Vérifier et se connecter',
+      resendButton: 'Renvoyer le code',
+      resendSuccess: 'Un nouveau code est en route. Les codes précédents ne fonctionnent plus.',
+      backToSignIn: 'Retour à la connexion',
+    },
     magicLink: {
       title: 'Préparez-vous, le plaisir commence!',
       emailLabel: 'Courriel professionnel',
@@ -1224,8 +1289,8 @@ const translations = {
     },
     signUp: {
       title: 'Configurez votre compte Usertour!',
-      nameLabel: 'Votre nom',
-      namePlaceholder: 'Entrez votre nom complet',
+      firstNamePlaceholder: 'Entrez votre prénom',
+      lastNamePlaceholder: 'Entrez votre nom de famille',
       emailLabel: 'Courriel',
       projectNameLabel: 'Nom du projet',
       projectNamePlaceholder: 'Entrez le nom de votre projet',
@@ -1327,6 +1392,23 @@ const translations = {
   },
   common: {
     appTitle: 'Usertour',
+    personName: {
+      firstNameLabel: 'Prénom',
+      lastNameLabel: 'Nom de famille',
+      firstNameRequired: 'Veuillez entrer un prénom.',
+      lastNameRequired: 'Veuillez entrer un nom de famille.',
+      tooLong: 'Doit contenir au plus {{max}} caractères.',
+    },
+    skipToContent: 'Passer au contenu principal',
+    moreActions: "Plus d'actions",
+    back: 'Retour',
+    moreInfo: "Plus d'information",
+    actionsColumn: 'Actions',
+    copyToClipboard: 'Copier dans le presse-papiers',
+    remove: 'Retirer',
+    done: 'Terminé',
+    increase: 'Augmenter',
+    decrease: 'Diminuer',
     selectPlaceholder: 'Sélectionner…',
     table: {
       selectAll: 'Tout sélectionner',
@@ -1339,6 +1421,7 @@ const translations = {
       recentlyUsed: 'Récemment utilisées',
       done: 'Terminé',
       colorPicker: 'Sélecteur de couleur',
+      hexLabel: 'Valeur de la couleur (hexadécimale)',
       colorPalette: 'Palette de couleurs',
       auto: 'Auto',
       tailwindSwatchTooltip: 'Tailwind {{name}} {{level}} : {{color}}',
@@ -1369,6 +1452,10 @@ const translations = {
     success: 'Succès',
     error: 'Erreur',
     loading: 'Chargement en cours...',
+    loadingFlowDetails: 'Chargement des détails du parcours...',
+    loadingChecklistDetails: 'Chargement des détails de la liste de tâches...',
+    loadingLauncherDetails: 'Chargement des détails du lanceur...',
+    loadingThemeDetails: 'Chargement des détails du thème...',
     pickADate: 'Choisir une date',
     datePresets: {
       today: "Aujourd'hui",
@@ -1395,6 +1482,7 @@ const translations = {
     },
   },
   userNav: {
+    userMenu: 'Menu utilisateur',
     systemAdmin: 'Administrateur système',
     myProjects: 'Mes projets',
     currentProject: 'PROJET ACTUEL',
@@ -1659,6 +1747,8 @@ const translations = {
       nameLabel: 'Nom',
       namePlaceholder: 'Entrez le nom du {{type}}',
       namePlaceholder_feminine: 'Entrez le nom de la {{type}}',
+      nameRequired: 'Erreur : entrez un nom.',
+      nameTooLong: 'Erreur : le nom doit comporter au plus {{max}} caractères.',
       submit: 'Créer {{type}}',
       failure: 'Échec de la création de {{type}}.',
       extensionBuilderHint:
@@ -1732,6 +1822,7 @@ const translations = {
       autosaved: 'Enregistré automatiquement il y a {{when}}',
       saving: 'Enregistrement en cours…',
       editInBuilder: "Modifier dans l'éditeur",
+      moreBuilderOptions: "Autres façons d'ouvrir l'éditeur",
       editInExtensionBuilder: "Modifier dans l'éditeur d'extension",
       editInWebBuilder: "Modifier dans l'éditeur Web",
       publish: 'Publier',
@@ -2027,6 +2118,7 @@ const translations = {
         updatedAt: 'Mis à jour il y a {{time}}',
         statusLabel: 'Statut :',
         createdAtRelative: 'Créé il y a {{time}}',
+        actionsMenu: 'Actions pour {{name}}',
       },
       loadingMore: 'Chargement en cours…',
       displayTitle: { published: 'Publié : {{title}}', draft: 'Brouillon : {{title}}' },
@@ -2138,7 +2230,13 @@ const translations = {
       statusUntranslated: 'Non traduit',
     },
     overview: {
-      previewCard: { edit: 'Modifier', lastEdited: 'Modifié la dernière fois le {{date}}' },
+      previewCard: {
+        edit: 'Modifier',
+        editAriaLabel: 'Modifier {{name}}',
+        lastEdited: 'Modifié la dernière fois le {{date}}',
+        previewAriaLabel: 'Aperçu (non interactif)',
+      },
+      addStep: 'Ajouter une étape',
       step: {
         width: 'Largeur : {{value}}',
         height: 'Hauteur : {{value}}',
@@ -2671,6 +2769,8 @@ const translations = {
       addVariation: 'Ajouter une variation',
       variationMenu: 'Menu de variation',
       dragToReorder: 'Glisser pour réordonner',
+      moveUp: 'Déplacer {{name}} vers le haut',
+      moveDown: 'Déplacer {{name}} vers le bas',
       resizeSidebar: 'Redimensionner le panneau latéral',
     },
     dialogs: {
@@ -2749,6 +2849,7 @@ const translations = {
       round: 'Rond',
       selectWidget: 'Sélectionner un widget…',
       variationTitle: 'Entrez le titre de la variation...',
+      variationTitleLabel: 'Titre de la variation',
     },
     validation: {
       toleranceMax: 'La valeur maximale est {{max}}',
@@ -3083,6 +3184,7 @@ const translations = {
         disableIf: 'Désactiver le bouton si...',
         hideIf: 'Masquer le bouton si...',
         actionRequired: 'Veuillez sélectionner au moins une action',
+        textRequired: 'Erreur : entrez le texte du bouton.',
       },
       textInput: {
         placeholder: 'Espace réservé',
@@ -3107,6 +3209,8 @@ const translations = {
           "Ajoutez des étiquettes sous chaque option pour en clarifier le sens — par exemple, « Mauvais » sous l'option de gauche et « Bon » sous celle de droite.",
         defaultLabel: 'Par défaut',
         scaleRange: "Plage de l'échelle",
+        scaleRangeLow: 'Valeur la plus basse',
+        scaleRangeHigh: 'Valeur la plus haute',
         nameRequired: 'Le nom de la question est requis',
         invalidRange:
           'Plage invalide : la valeur basse doit être ≤ à la valeur haute, et les deux doivent être entre 0 et 100',
@@ -3267,6 +3371,8 @@ const translations = {
       },
       placeholder: 'Écrivez, tapez « / » pour les commandes…',
       placeholderMini: 'Écrivez le texte ici…',
+      contentAriaLabel: 'Éditeur de contenu',
+      addContentBlock: 'Ajouter un bloc de contenu',
       toolbar: {
         formattingOptions: 'Options de mise en forme',
         textFormatting: 'Mise en forme du texte',
@@ -3495,6 +3601,9 @@ const translations = {
         navigateToPage: "Accédez à la page où l'élément apparaît",
         navigateToAnotherPage: 'Accéder à une autre page',
         selectElementHere: "Sélectionner l'élément ici",
+        pinTop: 'Déplacer cette barre en haut',
+        pinBottom: 'Déplacer cette barre en bas',
+        cancel: "Annuler la sélection d'élément",
       },
       cssSelector: 'Sélecteur CSS',
       cssSelectorTooltip:
@@ -3526,9 +3635,21 @@ const translations = {
         selectPlaceholder: 'Sélectionner',
       },
     },
+    sortable: {
+      moveUp: 'Déplacer vers le haut',
+      moveDown: 'Déplacer vers le bas',
+      itemLabel: '{{name}}, position {{position}} sur {{total}}',
+      pickedUp: '{{name}} saisi. Position {{position}} sur {{total}}.',
+      moved: '{{name}} déplacé à la position {{position}} sur {{total}}.',
+      dropped: '{{name}} déposé à la position {{position}} sur {{total}}.',
+      cancelled: 'Réorganisation annulée. {{name}} est revenu à la position {{position}}.',
+    },
     flow: {
       untitledStep: 'Sans titre',
+      stepNameLabel: "Nom de l'étape",
       saveStepFailed: "Échec de la création de l'étape!",
+      fixErrorsBeforeSave:
+        "L'étape n'a pas été enregistrée. Corrigez les erreurs signalées et réessayez.",
       create: 'Créer',
       trigger: 'Déclencheur',
       triggers: 'Déclencheurs',
@@ -4115,6 +4236,7 @@ const translations = {
         before: 'Attendre',
         suffix: 'secondes',
         afterLabel: 'seconde avant de démarrer',
+        inputLabel: "Temps d'attente en secondes avant de démarrer",
         tooltip:
           "Délai entre le moment où les conditions correspondent et le déclenchement. Les conditions doivent continuer de correspondre pendant toute l'attente.",
         error: "Le temps d'attente ne doit pas dépasser {{max}} secondes ({{minutes}} minutes)",
@@ -4137,6 +4259,9 @@ const translations = {
         atLeast: 'Au moins',
         afterAny: 'après tout autre contenu ({{contentType}})',
         atLeastTwo: 'Doit être au moins 2',
+        timesInputLabel: 'Nombre maximal de fois par utilisateur',
+        intervalInputLabel: 'Délai minimal entre les démarrages',
+        atLeastInputLabel: 'Délai minimal après tout autre contenu ({{contentType}})',
         unitsTooltip:
           'Choisissez si ce contenu ({{contentType}}) peut démarrer automatiquement une fois, plusieurs fois, ou sans limite pour le même utilisateur.',
         multipleTooltip:
@@ -4300,6 +4425,22 @@ const translations = {
       active: 'Active',
     },
   },
+  pageTitles: {
+    template: '{{page}} - Usertour',
+    signIn: 'Connexion',
+    signUp: 'Inscription',
+    resetPassword: 'Réinitialiser le mot de passe',
+    invite: "Accepter l'invitation",
+    registration: "Terminer l'inscription",
+    passwordReset: 'Définir un nouveau mot de passe',
+    overview: "Vue d'ensemble",
+    builder: 'Éditeur',
+    localization: 'Localisation',
+    userDetail: "Détails de l'utilisateur",
+    sessionDetail: 'Détails de la session',
+    companyDetail: "Détails de l'entreprise",
+    themeDetail: 'Détails du thème',
+  },
   pagination: {
     rowsPerPage: 'Lignes par page',
     pageOf: 'Page {{current}} sur {{total}}',
@@ -4316,6 +4457,8 @@ const translations = {
     documentation: 'Documentation',
     installToPublish: 'Installer pour publier',
     logoAlt: 'Logo Usertour',
+    mainNavigation: 'Navigation principale',
+    switchEnvironment: 'Changer d’environnement',
   },
   attributes: {
     typeChip: {

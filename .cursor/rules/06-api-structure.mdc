@@ -35,7 +35,7 @@ The backend API is organized in a modular structure using NestJS with GraphQL su
 - [apps/server/src/openapi](mdc:apps/server/src/openapi) - OpenAPI documentation and REST endpoints
 
 ## Support Modules
-- [apps/server/src/email-templates](mdc:apps/server/src/email-templates) - Email template management
+- [apps/server/src/common/mail](mdc:apps/server/src/common/mail) - Transactional email via the mail provider API (templates live provider-side)
 - [apps/server/src/gql-config.service.ts](mdc:apps/server/src/gql-config.service.ts) - GraphQL configuration service
 
 ## Best Practices

@@ -1,5 +1,31 @@
 import type { Config } from './config.interface';
 
+/** Shortest accepted token signing secret: 32 characters, e.g. `openssl rand -hex 32` gives 64. */
+const MIN_JWT_SECRET_LENGTH = 32;
+
+/** Read a token signing secret; refuse to start without a strong one (no default, no placeholder). */
+const requireJwtSecret = (name: string): string => {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(
+      `${name} environment variable is required (generate one with: openssl rand -hex 32)`,
+    );
+  }
+  if (value.length < MIN_JWT_SECRET_LENGTH) {
+    throw new Error(
+      `${name} must be at least ${MIN_JWT_SECRET_LENGTH} characters (generate one with: openssl rand -hex 32)`,
+    );
+  }
+  return value;
+};
+
+const jwtSecret = requireJwtSecret('JWT_SECRET');
+const jwtRefreshSecret = requireJwtSecret('JWT_REFRESH_SECRET');
+
+if (jwtSecret === jwtRefreshSecret) {
+  throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must be different');
+}
+
 const config: Config = {
   nest: {
     port: process.env.NEST_SERVER_PORT ? Number.parseInt(process.env.NEST_SERVER_PORT) : 3000,
@@ -29,11 +55,18 @@ const config: Config = {
     schema: process.env.DB_SCHEMA,
     url: process.env.DATABASE_URL,
   },
-  email: {
-    host: process.env.EMAIL_HOST,
-    port: process.env.EMAIL_PORT ? Number.parseInt(process.env.EMAIL_PORT) : 465,
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
+  mail: {
+    enabled: process.env.MAIL_SERVICE_ENABLED === 'true',
+    printEnabled: process.env.MAIL_SERVICE_PRINT_ENABLED === 'true',
+    url: process.env.MAIL_SERVICE_URL || '',
+    apiKey: process.env.MAIL_SERVICE_API_KEY || '',
+    // One provider template ID per logical template.
+    templates: {
+      verifyEmail: process.env.MAIL_SERVICE_TEMPLATE_VERIFY_EMAIL || '',
+      resetPassword: process.env.MAIL_SERVICE_TEMPLATE_RESET_PASSWORD || '',
+      teamInvite: process.env.MAIL_SERVICE_TEMPLATE_TEAM_INVITE || '',
+      mfaCode: process.env.MAIL_SERVICE_TEMPLATE_MFA_CODE || '',
+    },
   },
   redis: {
     host: process.env.Redis_HOST,
@@ -73,27 +106,22 @@ const config: Config = {
       domain: process.env.USERTOUR_COOKIE_DOMAIN,
     },
     email: {
-      enabled: process.env.EMAIL_AUTH_ENABLED === 'true',
-      sender: process.env.EMAIL_SENDER || 'UserTour <support@usertour.io>',
       resendApiKey: process.env.RESEND_API_KEY || 'test',
     },
     jwt: {
-      secret: process.env.JWT_SECRET || 'test',
+      secret: jwtSecret,
+      refreshSecret: jwtRefreshSecret,
       expiresIn: process.env.JWT_EXPIRATION_TIME || '1h',
       refreshExpiresIn: process.env.JWT_REFRESH_EXPIRATION_TIME || '7d',
     },
-    github: {
-      enabled: process.env.GITHUB_AUTH_ENABLED === 'true',
-      clientId: process.env.GITHUB_CLIENT_ID || 'test',
-      clientSecret: process.env.GITHUB_CLIENT_SECRET || 'test',
-      callbackUrl: process.env.GITHUB_CALLBACK_URL || 'test',
+    mfa: {
+      enabled: process.env.MFA_ENABLED === 'true',
+      codeSecret: process.env.MFA_CODE_SECRET || '',
     },
-    google: {
-      enabled: process.env.GOOGLE_AUTH_ENABLED === 'true',
-      clientId: process.env.GOOGLE_CLIENT_ID || 'test',
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || 'test',
-      callbackUrl: process.env.GOOGLE_CALLBACK_URL || 'test',
-    },
+    // Third-party (OAuth) sign-in is removed. In invite-only mode (the default) accounts can
+    // only be created from a valid team invite; set AUTH_INVITE_ONLY=false to re-open
+    // self-registration via magic link.
+    inviteOnly: process.env.AUTH_INVITE_ONLY !== 'false',
   },
   content: {
     limit: {
@@ -114,6 +142,9 @@ const config: Config = {
       loginUrl: process.env.SALESFORCE_LOGIN_URL || '',
       sandboxLoginUrl: process.env.SALESFORCE_SANDBOX_LOGIN_URL || 'https://test.salesforce.com',
     },
+  },
+  googleFonts: {
+    apiKey: process.env.GOOGLE_FONTS_API_KEY || '',
   },
 };
 

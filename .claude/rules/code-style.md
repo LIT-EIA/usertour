@@ -15,6 +15,7 @@ pnpm check:fix   # lint + format with fixes
 - ES6+ idioms: arrow functions, destructuring, spread. async/await over raw promise chains.
 - Small single-purpose functions. No magic numbers/strings: use named constants.
 - Comments explain *why*, not *what*. JSDoc for exported functions and classes.
+- Keep comments short: one line where possible, written for a developer who knows the stack. Don't restate the code, the types or framework basics; note only the non-obvious (a constraint, a gotcha, a security reason).
 - Clear descriptive names; avoid non-universal abbreviations.
 
 ## Error handling

@@ -1,12 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@usertour-packages/card';
-import {
-  SignInSocialProviders,
-  SignInDivider,
-  SignInForm,
-  SignInRoot,
-} from './components/sign-in-form';
+import { SignInForm, SignInRoot } from './components/sign-in-form';
 import { useTranslation } from 'react-i18next';
 
 // Footer component
@@ -18,8 +13,6 @@ const SignInBody = () => {
   return (
     <SignInRoot>
       <CardContent className="grid gap-4">
-        <SignInSocialProviders />
-        <SignInDivider />
         <SignInForm />
         <SignInFooter />
       </CardContent>
@@ -34,7 +27,7 @@ const SignIn = () => {
   return (
     <Card>
       <CardHeader className="space-y-1 text-center">
-        <CardTitle className="text-2xl font-semibold tracking-tight">
+        <CardTitle as="h1" className="text-2xl font-semibold tracking-tight">
           {t('auth.signIn.title')}
         </CardTitle>
       </CardHeader>
